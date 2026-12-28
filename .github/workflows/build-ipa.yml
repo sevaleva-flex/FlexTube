@@ -13,6 +13,33 @@ on:
         required: false
         default: ""
         type: string
+      upstream_tag:
+        description: Optional upstream ytkace tag (e.g. v1.3.3) included in release notes
+        required: false
+        default: ""
+        type: string
+  workflow_call:
+    inputs:
+      ipa_url:
+        description: YouTube IPA URL (21.51.1, iOS 17+)
+        required: false
+        default: "https://www.dropbox.com/scl/fi/8l336k7kd33agdblg9nzf/com.google.ios.youtube-21.51.1-eeveedecrypter.ipa?rlkey=283x31j2ti6uf3c9th9l3u018&st=a6omdb67&dl=1"
+        type: string
+      release_tag:
+        description: Optional GitHub Release tag (e.g. v1.1) to publish the IPA directly
+        required: false
+        default: ""
+        type: string
+      upstream_tag:
+        description: Optional upstream ytkace tag synced in this release
+        required: false
+        default: ""
+        type: string
+      ref:
+        description: Optional git ref or commit SHA to build
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write
@@ -20,12 +47,16 @@ permissions:
 jobs:
   build:
     uses: ./.github/workflows/build-deb.yml
+    with:
+      ref: ${{ inputs.ref }}
 
   package:
     needs: [build]
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: actions/download-artifact@v8
         with:
@@ -90,10 +121,13 @@ jobs:
           if-no-files-found: error
 
       - name: Publish Release
+        id: release
         if: ${{ inputs.release_tag != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}
+          UPSTREAM_TAG: ${{ inputs.upstream_tag }}
+          TARGET_REF: ${{ inputs.ref || github.sha }}
           IPA_FILE: ${{ steps.inject.outputs.ipa }}
           TWEAK_VERSION: ${{ steps.inject.outputs.tweak_version }}
           YOUTUBE_VERSION: ${{ steps.inject.outputs.youtube_version }}
@@ -101,18 +135,95 @@ jobs:
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "$IPA_FILE" --clobber
           else
+            upstream_line=""
+            if [[ -n "$UPSTREAM_TAG" ]]; then
+              upstream_line="- **Synced upstream:** \`itzzace/ytkace\` ${UPSTREAM_TAG}"
+            fi
             cat <<EOF > release-notes.md
           ### FlexTube ${RELEASE_TAG}
 
           - **FlexTube version:** ${TWEAK_VERSION}
           - **Base YouTube version:** ${YOUTUBE_VERSION} (iOS 17+)
+          ${upstream_line}
           - **Includes:** FlexTube tweak (\`FlexTube.dylib\` + \`FlexTube.bundle\`) and \`Open in FlexTube\` Safari extension
 
           #### Installation
           Download \`${IPA_FILE}\` directly from **Assets** below and install with TrollStore, AltStore, SideStore, Feather, Sideloadly, ESign, or LiveContainer.
           EOF
             gh release create "$RELEASE_TAG" "$IPA_FILE" \
-              --target "$GITHUB_SHA" \
+              --target "$TARGET_REF" \
               --title "FlexTube ${RELEASE_TAG}" \
               --notes-file release-notes.md
           fi
+          release_url="https://github.com/${GITHUB_REPOSITORY}/releases/tag/${RELEASE_TAG}"
+          download_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}/${IPA_FILE}"
+          echo "release_url=$release_url" >> "$GITHUB_OUTPUT"
+          echo "download_url=$download_url" >> "$GITHUB_OUTPUT"
+
+      - name: Notify Telegram
+        if: ${{ inputs.release_tag != '' }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          UPSTREAM_TAG: ${{ inputs.upstream_tag }}
+          IPA_FILE: ${{ steps.inject.outputs.ipa }}
+          YOUTUBE_VERSION: ${{ steps.inject.outputs.youtube_version }}
+          RELEASE_URL: ${{ steps.release.outputs.release_url }}
+          DOWNLOAD_URL: ${{ steps.release.outputs.download_url }}
+        run: |
+          if [[ -z "${TELEGRAM_BOT_TOKEN:-}" || -z "${TELEGRAM_CHAT_ID:-}" ]]; then
+            echo "Telegram secrets not configured; skipping notification."
+            exit 0
+          fi
+          python3 - <<'PY'
+          import html
+          import json
+          import os
+          import urllib.request
+
+          token = os.environ["TELEGRAM_BOT_TOKEN"]
+          chat_id = os.environ["TELEGRAM_CHAT_ID"]
+          tag = html.escape(os.environ["RELEASE_TAG"])
+          upstream = html.escape(os.environ.get("UPSTREAM_TAG", "").strip())
+          ipa_file = html.escape(os.environ["IPA_FILE"])
+          yt_ver = html.escape(os.environ["YOUTUBE_VERSION"])
+          release_url = os.environ["RELEASE_URL"]
+          download_url = os.environ["DOWNLOAD_URL"]
+
+          lines = [
+              f"🚀 <b>FlexTube {tag} מוכן להורדה!</b>",
+              "",
+              f"📱 <b>YouTube:</b> <code>{yt_ver}</code> (iOS 17+)",
+              f"📦 <b>קובץ:</b> <code>{ipa_file}</code>",
+          ]
+          if upstream:
+              lines.append(f"🔄 <b>סונכרן ממקור:</b> <code>itzzace/ytkace {upstream}</code>")
+          lines.append("")
+          lines.append("לחץ למטה להורדה ישירה של ה-IPA (בלי ZIP):")
+
+          payload = {
+              "chat_id": chat_id,
+              "text": "\n".join(lines),
+              "parse_mode": "HTML",
+              "disable_web_page_preview": True,
+              "reply_markup": {
+                  "inline_keyboard": [
+                      [{"text": f"⬇️ הורד {os.environ['IPA_FILE']}", "url": download_url}],
+                      [{"text": "📦 עמוד ה-Release ב-GitHub", "url": release_url}],
+                  ]
+              },
+          }
+
+          req = urllib.request.Request(
+              f"https://api.telegram.org/bot{token}/sendMessage",
+              data=json.dumps(payload).encode("utf-8"),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=30) as resp:
+              body = json.loads(resp.read().decode("utf-8"))
+              if not body.get("ok"):
+                  raise RuntimeError(f"Telegram API error: {body}")
+          print("Telegram notification sent successfully.")
+          PY

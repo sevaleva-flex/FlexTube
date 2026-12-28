@@ -1,0 +1,258 @@
+name: Upstream Sync
+
+on:
+  schedule:
+    # Once a day at 07:00 UTC (09:00/10:00 Israel time)
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+    inputs:
+      force_sync:
+        description: Force sync against latest upstream release even if .upstream-version matches
+        required: false
+        default: false
+        type: boolean
+      ipa_url:
+        description: Optional YouTube IPA URL override (leave blank to use default in build-ipa.yml)
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: flextube-upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    outputs:
+      synced: ${{ steps.merge.outputs.synced }}
+      release_tag: ${{ steps.merge.outputs.release_tag }}
+      upstream_tag: ${{ steps.check.outputs.latest_tag }}
+      commit_sha: ${{ steps.merge.outputs.commit_sha }}
+      ipa_url: ${{ steps.merge.outputs.ipa_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Check upstream release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE_SYNC: ${{ inputs.force_sync }}
+        run: |
+          current_upstream="$(tr -d '[:space:]' < .upstream-version 2>/dev/null || true)"
+          latest_tag="$(gh api repos/itzzace/ytkace/releases/latest --jq .tag_name)"
+          latest_url="$(gh api repos/itzzace/ytkace/releases/latest --jq .html_url)"
+          echo "Current synced upstream: ${current_upstream:-none}"
+          echo "Latest upstream release: ${latest_tag}"
+          echo "current_upstream=$current_upstream" >> "$GITHUB_OUTPUT"
+          echo "latest_tag=$latest_tag" >> "$GITHUB_OUTPUT"
+          echo "latest_url=$latest_url" >> "$GITHUB_OUTPUT"
+          if [[ "$latest_tag" != "$current_upstream" || "$FORCE_SYNC" == "true" ]]; then
+            echo "has_update=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_update=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Merge upstream and bump version
+        id: merge
+        if: ${{ steps.check.outputs.has_update == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST_TAG: ${{ steps.check.outputs.latest_tag }}
+          LATEST_URL: ${{ steps.check.outputs.latest_url }}
+          IPA_URL_OVERRIDE: ${{ inputs.ipa_url }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          set -euo pipefail
+
+          git config user.name "FlexTube Bot"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git remote add upstream https://github.com/itzzace/ytkace.git || true
+          git fetch --tags upstream "$LATEST_TAG"
+
+          merge_ok=true
+          git merge --no-commit --no-ff FETCH_HEAD || merge_ok=false
+
+          # Always keep FlexTube-owned packaging/CI/rule files (also avoids
+          # GITHUB_TOKEN workflow push restrictions).
+          for keep in control .github/workflows .upstream-version AGENTS.md; do
+            if git rev-parse --verify "HEAD:$keep" >/dev/null 2>&1; then
+              git checkout HEAD -- "$keep" || true
+            fi
+          done
+          git clean -fd .github/workflows || true
+          rm -f .github/FUNDING.yml
+          git rm -f --ignore-unmatch .github/FUNDING.yml >/dev/null 2>&1 || true
+
+          conflicts="$(git diff --name-only --diff-filter=U || true)"
+          if [[ -n "$conflicts" ]]; then
+            git merge --abort || true
+            conflict_list="$(printf '%s\n' "$conflicts" | sed 's/^/- `/; s/$/`/')"
+            issue_title="Upstream sync conflict: itzzace/ytkace ${LATEST_TAG}"
+            existing_issue="$(gh issue list --state open --search "\"$issue_title\" in:title" --json url --jq '.[0].url // ""')"
+            if [[ -z "$existing_issue" ]]; then
+              existing_issue="$(gh issue create \
+                --title "$issue_title" \
+                --body "A new upstream release **${LATEST_TAG}** (${LATEST_URL}) was detected, but automatic merge had conflicts in:
+
+          ${conflict_list}
+
+          Ask Antigravity to sync \`itzzace/ytkace ${LATEST_TAG}\` using the \`flextube-upstream-sync\` rule so FlexTube branding and the iOS 18 UI are preserved." )"
+            fi
+
+            if [[ -n "${TELEGRAM_BOT_TOKEN:-}" && -n "${TELEGRAM_CHAT_ID:-}" ]]; then
+              ISSUE_URL="$existing_issue" CONFLICTS="$conflicts" python3 - <<'PY'
+          import html, json, os, urllib.request
+          token = os.environ["TELEGRAM_BOT_TOKEN"]
+          chat_id = os.environ["TELEGRAM_CHAT_ID"]
+          tag = os.environ["LATEST_TAG"]
+          issue_url = os.environ["ISSUE_URL"]
+          conflicts = os.environ["CONFLICTS"].strip().splitlines()
+          files_text = "\n".join(f"• <code>{html.escape(f)}</code>" for f in conflicts[:10])
+          if len(conflicts) > 10:
+              files_text += f"\n• ועוד {len(conflicts) - 10} קבצים"
+          text = (
+              f"⚠️ <b>יצאה גרסה חדשה במקור ({html.escape(tag)}) — נדרש סנכרון ידני</b>\n\n"
+              f"המיזוג האוטומטי נעצר בגלל קונפליקט בקבצים:\n{files_text}\n\n"
+              f"פתח את Antigravity וכתוב: <code>תסנכרן את {html.escape(tag)}</code>"
+          )
+          payload = {
+              "chat_id": chat_id,
+              "text": text,
+              "parse_mode": "HTML",
+              "disable_web_page_preview": True,
+              "reply_markup": {
+                  "inline_keyboard": [
+                      [{"text": "🔍 צפה בפרטי הקונפליקט", "url": issue_url}],
+                  ]
+              },
+          }
+          req = urllib.request.Request(
+              f"https://api.telegram.org/bot{token}/sendMessage",
+              data=json.dumps(payload).encode("utf-8"),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          urllib.request.urlopen(req, timeout=30).read()
+          PY
+            fi
+            echo "synced=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Bump independent FlexTube version: major.minor -> major.(minor+1)
+          current_ver="$(awk '/^Version:/ {print $2}' control)"
+          next_ver="$(python3 - "$current_ver" <<'PY'
+          import sys
+          parts = sys.argv[1].strip().split(".")
+          major = int(parts[0]) if parts and parts[0].isdigit() else 1
+          minor = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
+          print(f"{major}.{minor + 1}")
+          PY
+          )"
+          python3 - "$next_ver" <<'PY'
+          import re, sys
+          ver = sys.argv[1]
+          with open("control", "r", encoding="utf-8") as f:
+              data = f.read()
+          data = re.sub(r"^Version:.*$", f"Version: {ver}", data, count=1, flags=re.MULTILINE)
+          with open("control", "w", encoding="utf-8") as f:
+              f.write(data)
+          PY
+
+          printf '%s\n' "$LATEST_TAG" > .upstream-version
+
+          # Verify Python unit tests before pushing
+          if ! python3 -m unittest discover -s Tests -v; then
+            git merge --abort || git reset --hard HEAD
+            echo "synced=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+          git add -A
+          git commit --allow-empty -m "Sync upstream ${LATEST_TAG} for FlexTube v${next_ver}"
+          git push origin HEAD:main
+
+          commit_sha="$(git rev-parse HEAD)"
+          default_ipa_url="$(python3 - <<'PY'
+          import re
+          text = open(".github/workflows/build-ipa.yml", encoding="utf-8").read()
+          m = re.search(r'default:\s*"(https://[^"]+)"', text)
+          print(m.group(1) if m else "")
+          PY
+          )"
+          chosen_ipa_url="${IPA_URL_OVERRIDE:-$default_ipa_url}"
+
+          echo "synced=true" >> "$GITHUB_OUTPUT"
+          echo "release_tag=v${next_ver}" >> "$GITHUB_OUTPUT"
+          echo "commit_sha=${commit_sha}" >> "$GITHUB_OUTPUT"
+          echo "ipa_url=${chosen_ipa_url}" >> "$GITHUB_OUTPUT"
+
+  build_and_release:
+    needs: [sync]
+    if: ${{ needs.sync.outputs.synced == 'true' }}
+    uses: ./.github/workflows/build-ipa.yml
+    with:
+      ref: ${{ needs.sync.outputs.commit_sha }}
+      release_tag: ${{ needs.sync.outputs.release_tag }}
+      upstream_tag: ${{ needs.sync.outputs.upstream_tag }}
+      ipa_url: ${{ needs.sync.outputs.ipa_url }}
+    secrets: inherit
+
+  notify_build_failure:
+    needs: [sync, build_and_release]
+    if: ${{ always() && needs.sync.outputs.synced == 'true' && needs.build_and_release.result == 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Notify Telegram of build failure
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RELEASE_TAG: ${{ needs.sync.outputs.release_tag }}
+          UPSTREAM_TAG: ${{ needs.sync.outputs.upstream_tag }}
+          RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [[ -z "${TELEGRAM_BOT_TOKEN:-}" || -z "${TELEGRAM_CHAT_ID:-}" ]]; then
+            echo "Telegram secrets not configured; skipping notification."
+            exit 0
+          fi
+          python3 - <<'PY'
+          import html, json, os, urllib.request
+          token = os.environ["TELEGRAM_BOT_TOKEN"]
+          chat_id = os.environ["TELEGRAM_CHAT_ID"]
+          tag = os.environ["RELEASE_TAG"]
+          upstream = os.environ["UPSTREAM_TAG"]
+          run_url = os.environ["RUN_URL"]
+          text = (
+              f"❌ <b>בניית FlexTube {html.escape(tag)} נכשלה</b>\n\n"
+              f"המיזוג מ-<code>itzzace/ytkace {html.escape(upstream)}</code> הצליח, אבל בניית ה-IPA נכשלה.\n"
+              f"פתח את Antigravity וכתוב: <code>תתקן את הבנייה של FlexTube {html.escape(tag)}</code>"
+          )
+          payload = {
+              "chat_id": chat_id,
+              "text": text,
+              "parse_mode": "HTML",
+              "disable_web_page_preview": True,
+              "reply_markup": {
+                  "inline_keyboard": [
+                      [{"text": "🔎 צפה בלוג הבנייה", "url": run_url}],
+                  ]
+              },
+          }
+          req = urllib.request.Request(
+              f"https://api.telegram.org/bot{token}/sendMessage",
+              data=json.dumps(payload).encode("utf-8"),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          urllib.request.urlopen(req, timeout=30).read()
+          PY
