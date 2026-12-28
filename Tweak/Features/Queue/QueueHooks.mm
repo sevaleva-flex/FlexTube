@@ -3423,7 +3423,7 @@ NSAttributedString *YTKACEQueuePremiumText(NSAttributedString *value) {
     YTKACEDebugLog(@"queue", @"premium line replaced size=%.1f '%@'", size, [text substringToIndex:MIN((NSUInteger)40, text.length)]);
     NSDictionary *attributes = [value attributesAtIndex:0 effectiveRange:NULL];
     return [[NSAttributedString alloc] initWithString:
-        YTKACELocalized(@"To queue videos without Premium, turn on Queue in YTKACE settings.")
+        YTKACELocalized(@"To queue videos without Premium, turn on Queue in FlexTube settings.")
                                            attributes:attributes];
 }
 

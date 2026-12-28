@@ -735,7 +735,7 @@ static BOOL YTKACESpeedChipIsMenu(void) {
 #pragma mark - Layout
 
 - (void)setHint:(NSString *)title {
-    self.hintLabel.text = title ?: YTKACELocalized(@"Hold and drag a button to move or hide it. Tap a YTKACE button to rename it.");
+    self.hintLabel.text = title ?: YTKACELocalized(@"Hold and drag a button to move or hide it. Tap a FlexTube button to rename it.");
     self.hintLabel.font = title != nil ? [UIFont systemFontOfSize:15.0 weight:UIFontWeightSemibold]
                                        : [UIFont systemFontOfSize:14.0];
     self.hintLabel.textColor = title != nil ? UIColor.labelColor : UIColor.secondaryLabelColor;

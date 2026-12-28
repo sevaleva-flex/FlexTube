@@ -16,13 +16,13 @@
 
 static UIColor *YTKACERootBackground(void) {
     return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
-        return YTKACEInterfaceBackgroundColor(traits);
+        return YTKACEGroupedBackgroundColor(traits);
     }];
 }
 
 static UIColor *YTKACERootCellBackground(void) {
     return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
-        return YTKACEInterfaceBackgroundColor(traits);
+        return YTKACEGroupedCellBackgroundColor(traits);
     }];
 }
 
@@ -39,6 +39,62 @@ static UIImage *YTKACESponsorIcon(void) {
 static UIImage *YTKACEShortsIcon(void) {
     return [YTKACEShortsImage(NO)
         imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+}
+
+static UIColor *YTKACEBadgeColorForPageID(NSString *pageID) {
+    if ([pageID isEqualToString:@"player"] || [pageID isEqualToString:@"playback"] ||
+        [pageID isEqualToString:@"shorts"]) {
+        return UIColor.systemRedColor;
+    }
+    if ([pageID isEqualToString:@"quality"] || [pageID isEqualToString:@"captions"]) {
+        return UIColor.systemBlueColor;
+    }
+    if ([pageID isEqualToString:@"gestures"] || [pageID isEqualToString:@"watch"]) {
+        return UIColor.systemIndigoColor;
+    }
+    if ([pageID isEqualToString:@"sponsorblock"] || [pageID isEqualToString:@"downloads"]) {
+        return UIColor.systemGreenColor;
+    }
+    if ([pageID isEqualToString:@"feed"] || [pageID isEqualToString:@"tabs"]) {
+        return UIColor.systemOrangeColor;
+    }
+    if ([pageID isEqualToString:@"glass"] || [pageID isEqualToString:@"appearance"]) {
+        return UIColor.systemTealColor;
+    }
+    if ([pageID isEqualToString:@"backup"]) {
+        return UIColor.systemPurpleColor;
+    }
+    return UIColor.systemGrayColor;
+}
+
+static UIImage *YTKACERoundedIconBadge(UIImage *icon, UIColor *tint) {
+    const CGFloat side = 29.0;
+    UIGraphicsImageRendererFormat *format = UIGraphicsImageRendererFormat.preferredFormat;
+    format.opaque = NO;
+    UIGraphicsImageRenderer *renderer =
+        [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(side, side) format:format];
+    UIImage *badge = [renderer imageWithActions:^(__unused UIGraphicsImageRendererContext *ctx) {
+        UIBezierPath *bg = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(0.0, 0.0, side, side)
+                                                      cornerRadius:7.0];
+        [tint setFill];
+        [bg fill];
+        if (icon != nil) {
+            UIImage *glyph = icon;
+            if (glyph.isSymbolImage) {
+                glyph = [glyph imageWithConfiguration:[UIImageSymbolConfiguration
+                    configurationWithPointSize:15.0 weight:UIImageSymbolWeightMedium]];
+            }
+            glyph = [glyph imageWithTintColor:UIColor.whiteColor
+                                renderingMode:UIImageRenderingModeAlwaysOriginal];
+            CGSize sz = glyph.size;
+            CGFloat maxGlyph = 18.0;
+            CGFloat scale = MIN(1.0, MIN(maxGlyph / MAX(sz.width, 1.0), maxGlyph / MAX(sz.height, 1.0)));
+            CGFloat w = sz.width * scale;
+            CGFloat h = sz.height * scale;
+            [glyph drawInRect:CGRectMake((side - w) * 0.5, (side - h) * 0.5, w, h)];
+        }
+    }];
+    return [badge imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
 }
 
 static const void *YTKACEDismissTargetKey = &YTKACEDismissTargetKey;
@@ -101,16 +157,28 @@ void YTKACEApplyAppearance(UIViewController *controller) {
         }
         return;
     }
+    navigation.navigationBar.tintColor = YTKACEAccentColor();
     if (@available(iOS 15.0, *)) {
-        UINavigationBarAppearance *appearance = [UINavigationBarAppearance new];
-        [appearance configureWithOpaqueBackground];
-        appearance.backgroundColor = YTKACERootBackground();
-        appearance.titleTextAttributes = @{
-            NSForegroundColorAttributeName: UIColor.labelColor
-        };
-        navigation.navigationBar.standardAppearance = appearance;
-        navigation.navigationBar.scrollEdgeAppearance = appearance;
-        navigation.navigationBar.compactAppearance = appearance;
+        UINavigationBarAppearance *standard = [UINavigationBarAppearance new];
+        UINavigationBarAppearance *edge = [UINavigationBarAppearance new];
+        if (YTKACEOLEDActive(controller.traitCollection)) {
+            [standard configureWithOpaqueBackground];
+            standard.backgroundColor = UIColor.blackColor;
+            [edge configureWithOpaqueBackground];
+            edge.backgroundColor = UIColor.blackColor;
+            edge.shadowColor = UIColor.clearColor;
+        } else {
+            [standard configureWithDefaultBackground];
+            [edge configureWithTransparentBackground];
+            edge.backgroundColor = YTKACERootBackground();
+        }
+        standard.titleTextAttributes = @{NSForegroundColorAttributeName: UIColor.labelColor};
+        standard.largeTitleTextAttributes = @{NSForegroundColorAttributeName: UIColor.labelColor};
+        edge.titleTextAttributes = @{NSForegroundColorAttributeName: UIColor.labelColor};
+        edge.largeTitleTextAttributes = @{NSForegroundColorAttributeName: UIColor.labelColor};
+        navigation.navigationBar.standardAppearance = standard;
+        navigation.navigationBar.scrollEdgeAppearance = edge;
+        navigation.navigationBar.compactAppearance = standard;
     }
 }
 
@@ -123,6 +191,7 @@ void YTKACEApplyAppearance(UIViewController *controller) {
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = YTKACELocalized(@"Download Log");
+    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
     self.textView = [[UITextView alloc] initWithFrame:self.view.bounds];
     self.textView.autoresizingMask = UIViewAutoresizingFlexibleWidth |
         UIViewAutoresizingFlexibleHeight;
@@ -171,7 +240,7 @@ void YTKACEApplyAppearance(UIViewController *controller) {
 
 - (void)shareLog {
     NSURL *url = [NSURL fileURLWithPath:[NSTemporaryDirectory()
-        stringByAppendingPathComponent:@"ytkace-download.log"]];
+        stringByAppendingPathComponent:@"flextube-download.log"]];
     NSError *error = nil;
     if (![self.textView.text writeToURL:url atomically:YES
                                encoding:NSUTF8StringEncoding error:&error]) {
@@ -206,7 +275,7 @@ NSString *YTKACEDeviceInformationText(void) {
     NSDictionary *info = NSBundle.mainBundle.infoDictionary;
     NSString *youtubeVersion = info[@"CFBundleShortVersionString"] ?: @"Unknown";
     NSString *bundleID = NSBundle.mainBundle.bundleIdentifier ?: @"com.google.ios.youtube";
-    return [NSString stringWithFormat:@"YTKACE %@  •  YouTube %@\n%@\n%@  •  iOS %@",
+    return [NSString stringWithFormat:@"FlexTube %@  •  YouTube %@\n%@\n%@  •  iOS %@",
         YTKACEVersion, youtubeVersion, bundleID, model,
         UIDevice.currentDevice.systemVersion];
 }
@@ -216,19 +285,10 @@ UIViewController *YTKACEMakeDownloadLogController(void) {
 }
 
 @interface YTKACERootOptionsController ()
-    <UITableViewDataSource, UITableViewDelegate, UITextFieldDelegate,
-     UIGestureRecognizerDelegate>
+    <UITableViewDataSource, UITableViewDelegate, UISearchResultsUpdating>
 @property(nonatomic, strong) UITableView *tableView;
-@property(nonatomic, assign) CGFloat headerTop;
-@property(nonatomic, assign) BOOL headerTopLocked;
-@property(nonatomic, strong) UIButton *closeButton;
-@property(nonatomic, strong) UIButton *applyButton;
-@property(nonatomic, strong) UILabel *titleLabel;
-@property(nonatomic, strong) UILabel *versionLabel;
 @property(nonatomic, assign) BOOL listUsesBarColumn;
-@property(nonatomic, strong) UIView *settingsHeader;
-@property(nonatomic, strong) UITextField *searchField;
-@property(nonatomic, strong) UIView *searchPill;
+@property(nonatomic, strong) UISearchController *searchController;
 @property(nonatomic, strong) NSArray<NSDictionary *> *searchResults;
 @property(nonatomic, strong) UIViewController *searchChild;
 @end
@@ -241,25 +301,42 @@ UIViewController *YTKACEMakeDownloadLogController(void) {
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    self.title = @"FlexTube";
+    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeAlways;
+    self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc]
+        initWithBarButtonSystemItem:UIBarButtonSystemItemClose
+                             target:self
+                             action:@selector(closeSettings)];
+    UIBarButtonItem *apply = [[UIBarButtonItem alloc]
+        initWithTitle:YTKACELocalized(@"Apply")
+                style:UIBarButtonItemStyleDone
+               target:self
+               action:@selector(applySettings)];
+    apply.accessibilityLabel = YTKACELocalized(@"Apply Settings");
+    self.navigationItem.rightBarButtonItem = apply;
+
+    self.searchController = [[UISearchController alloc] initWithSearchResultsController:nil];
+    self.searchController.searchResultsUpdater = self;
+    self.searchController.obscuresBackgroundDuringPresentation = NO;
+    self.searchController.searchBar.placeholder = YTKACELocalized(@"Search settings");
+    self.searchController.searchBar.autocorrectionType = UITextAutocorrectionTypeNo;
+    self.searchController.searchBar.autocapitalizationType = UITextAutocapitalizationTypeNone;
+    self.searchController.searchBar.tintColor = YTKACEAccentColor();
+    self.navigationItem.searchController = self.searchController;
+    self.navigationItem.hidesSearchBarWhenScrolling = NO;
+    self.definesPresentationContext = YES;
+
     self.tableView = [[UITableView alloc] initWithFrame:self.view.bounds
-                                                  style:UITableViewStyleGrouped];
+                                                  style:UITableViewStyleInsetGrouped];
     self.tableView.dataSource = self;
     self.tableView.delegate = self;
     self.tableView.cellLayoutMarginsFollowReadableWidth = NO;
-    self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
-    self.tableView.sectionHeaderHeight = 22.0;
-    self.tableView.sectionFooterHeight = 6.0;
-    self.tableView.contentInsetAdjustmentBehavior =
-        UIScrollViewContentInsetAdjustmentNever;
+    self.tableView.separatorStyle = UITableViewCellSeparatorStyleSingleLine;
     self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
+    self.tableView.rowHeight = UITableViewAutomaticDimension;
+    self.tableView.estimatedRowHeight = 56.0;
     [self.view addSubview:self.tableView];
-    UITapGestureRecognizer *dismissTap = [[UITapGestureRecognizer alloc]
-        initWithTarget:self action:@selector(dismissKeyboard)];
-    dismissTap.cancelsTouchesInView = NO;
-    dismissTap.delegate = self;
-    [self.view addGestureRecognizer:dismissTap];
-    self.settingsHeader = [self makeSettingsHeader];
-    [self.view addSubview:self.settingsHeader];
+
     UILongPressGestureRecognizer *developerHold =
         [[UILongPressGestureRecognizer alloc]
             initWithTarget:self action:@selector(handleDeveloperHold:)];
@@ -269,7 +346,6 @@ UIViewController *YTKACEMakeDownloadLogController(void) {
 }
 
 - (void)showDownloadLog {
-    [self.navigationController setNavigationBarHidden:NO animated:NO];
     [self.navigationController pushViewController:
         [YTKACEDownloadLogController new] animated:YES];
 }
@@ -283,67 +359,28 @@ UIViewController *YTKACEMakeDownloadLogController(void) {
     }
 }
 
-- (void)viewSafeAreaInsetsDidChange {
-    [super viewSafeAreaInsetsDidChange];
-    if (self.searchField.isFirstResponder) return;
-    self.headerTopLocked = NO;
-    [self.view setNeedsLayout];
-}
-
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
-    [self.navigationController setNavigationBarHidden:YES animated:NO];
+    [self.navigationController setNavigationBarHidden:NO animated:animated];
+    self.navigationController.navigationBar.prefersLargeTitles = YES;
     YTKACEApplyAppearance(self);
     self.tableView.backgroundColor = YTKACERootBackground();
-    self.settingsHeader.backgroundColor = YTKACERootBackground();
     [self.tableView reloadData];
-    [self.view setNeedsLayout];
-    [self.view layoutIfNeeded];
 }
 
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     const CGFloat width = CGRectGetWidth(self.view.bounds);
+    const CGFloat height = CGRectGetHeight(self.view.bounds);
     if (width <= 0.0) return;
-    if (!self.headerTopLocked) {
-        self.headerTop = self.view.safeAreaInsets.top;
-        if (self.headerTop > 0.0) self.headerTopLocked = YES;
-    }
-    const CGFloat top = self.headerTop;
-    // Keep the header inside the safe area: beside the iPhone Duo's vertical
-    // bar the right inset covers the clock and camera column.
     const BOOL duo = DUOIsDuo();
-    const UIEdgeInsets safe = self.view.safeAreaInsets;
-    const CGFloat left = duo ? safe.left : 0.0;
-    const CGFloat right = duo ? safe.right : 0.0;
-    // With no status bar above it (the Duo's status bar is vertical) the header
-    // starts at the screen's top edge, so the buttons need more room from the
-    // rounded corners.
-    const CGFloat inset = duo && top < 1.0 ? 16.0 : 8.0;
-    self.settingsHeader.frame = CGRectMake(0.0, top, width, 170.0);
-    self.closeButton.frame = CGRectMake(left + inset, inset, 40.0, 40.0);
-    self.applyButton.frame = CGRectMake(width - right - inset - 40.0, inset, 40.0, 40.0);
-    const CGFloat textWidth = MAX(0.0, width - left - right - 112.0);
-    self.titleLabel.frame = CGRectMake(left + 56.0, 55.0, textWidth, 34.0);
-    self.versionLabel.frame = CGRectMake(left + 56.0, 89.0, textWidth, 20.0);
-    self.searchPill.frame = CGRectMake(left + 20.0, 120.0,
-                                       MAX(0.0, width - left - right - 40.0), 38.0);
-    self.searchField.frame = CGRectMake(42.0, 0.0,
-        MAX(0.0, CGRectGetWidth(self.searchPill.bounds) - 54.0), 38.0);
-    const CGFloat contentTop = top + 170.0;
-    const CGFloat contentHeight =
-        MAX(0.0, CGRectGetHeight(self.view.bounds) - contentTop);
     const CGFloat listTrailing = duo
-        ? DUOListTrailingInsetBesideVerticalBar(self.view, contentTop) : 0.0;
-    // Rows normally keep out of the safe area; when the list may use the
-    // vertical bar's column, its frame stops at the bar region instead.
-    self.tableView.frame = CGRectMake(0.0, contentTop,
-                                      width - listTrailing, contentHeight);
+        ? DUOListTrailingInsetBesideVerticalBar(self.view, self.view.safeAreaInsets.top) : 0.0;
+    self.tableView.frame = CGRectMake(0.0, 0.0, width - listTrailing, height);
     const BOOL usesColumn = listTrailing > 0.0;
     if (usesColumn != self.listUsesBarColumn) {
         self.listUsesBarColumn = usesColumn;
         self.tableView.insetsContentViewsToSafeArea = !usesColumn;
-        // Rows take their margins from the list, which adds its safe area.
         self.tableView.insetsLayoutMarginsFromSafeArea = !usesColumn;
         for (UITableViewCell *cell in self.tableView.visibleCells) {
             cell.insetsLayoutMarginsFromSafeArea = !usesColumn;
@@ -357,116 +394,8 @@ UIViewController *YTKACEMakeDownloadLogController(void) {
     self.searchChild.view.frame = self.tableView.frame;
 }
 
-- (UIView *)makeSettingsHeader {
-    CGFloat width = CGRectGetWidth(self.tableView.bounds);
-    if (width <= 0.0) {
-        width = CGRectGetWidth(self.view.bounds);
-    }
-    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, width, 170.0)];
-    header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-
-    UIButton *close = [UIButton buttonWithType:UIButtonTypeSystem];
-    close.frame = CGRectMake(8.0, 8.0, 40.0, 40.0);
-    [close setImage:YTKACETemplateImage(@"", @"xmark")
-            forState:UIControlStateNormal];
-    close.tintColor = UIColor.labelColor;
-    close.accessibilityLabel = YTKACELocalized(@"Close");
-    [close addTarget:self action:@selector(closeSettings) forControlEvents:UIControlEventTouchUpInside];
-    [header addSubview:close];
-    self.closeButton = close;
-
-    UIButton *apply = [UIButton buttonWithType:UIButtonTypeSystem];
-    apply.frame = CGRectMake(width - 48.0, 8.0, 40.0, 40.0);
-    apply.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
-    [apply setImage:YTKACETemplateImage(@"", @"checkmark")
-            forState:UIControlStateNormal];
-    apply.tintColor = UIColor.labelColor;
-    apply.accessibilityLabel = YTKACELocalized(@"Apply Settings");
-    [apply addTarget:self action:@selector(applySettings) forControlEvents:UIControlEventTouchUpInside];
-    [header addSubview:apply];
-    self.applyButton = apply;
-
-    UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(56.0, 55.0, width - 112.0, 34.0)];
-    title.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    title.text = @"YTKACE";
-    title.font = [UIFont systemFontOfSize:28.0 weight:UIFontWeightBold];
-    title.textAlignment = NSTextAlignmentCenter;
-    title.textColor = UIColor.labelColor;
-    [header addSubview:title];
-    self.titleLabel = title;
-
-    UILabel *version = [[UILabel alloc] initWithFrame:CGRectMake(56.0, 89.0, width - 112.0, 20.0)];
-    version.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    version.text = [NSString stringWithFormat:@"v%@", YTKACEVersion];
-    version.font = [UIFont systemFontOfSize:13.0 weight:UIFontWeightMedium];
-    version.textAlignment = NSTextAlignmentCenter;
-    version.textColor = UIColor.secondaryLabelColor;
-    [header addSubview:version];
-    self.versionLabel = version;
-
-    UIView *pill = [[UIView alloc]
-        initWithFrame:CGRectMake(20.0, 120.0, MAX(0.0, width - 40.0), 38.0)];
-    pill.backgroundColor = UIColor.secondarySystemFillColor;
-    pill.layer.cornerRadius = 19.0;
-    pill.clipsToBounds = YES;
-    UIView *pillGlass = YTKACEMakeSettingsGlass();
-    if (pillGlass != nil) {
-        pillGlass.frame = pill.bounds;
-        pillGlass.layer.cornerRadius = 19.0;
-        [pill addSubview:pillGlass];
-        pill.backgroundColor = UIColor.clearColor;
-    }
-
-    UIImageView *glass = [[UIImageView alloc]
-        initWithImage:YTKACETemplateImage(@"", @"magnifyingglass")];
-    glass.frame = CGRectMake(14.0, 10.0, 18.0, 18.0);
-    glass.contentMode = UIViewContentModeScaleAspectFit;
-    glass.tintColor = UIColor.secondaryLabelColor;
-    [pill addSubview:glass];
-
-    UITextField *search = [[UITextField alloc]
-        initWithFrame:CGRectMake(42.0, 0.0,
-                                 MAX(0.0, CGRectGetWidth(pill.bounds) - 54.0),
-                                 38.0)];
-    search.placeholder = YTKACELocalized(@"Search settings");
-    search.font = [UIFont systemFontOfSize:16.0];
-    search.textColor = UIColor.labelColor;
-    search.clearButtonMode = UITextFieldViewModeWhileEditing;
-    search.returnKeyType = UIReturnKeyDone;
-    search.autocorrectionType = UITextAutocorrectionTypeNo;
-    search.autocapitalizationType = UITextAutocapitalizationTypeNone;
-    search.tintColor = YTKACEAccentColor();
-    search.delegate = self;
-    [search addTarget:self action:@selector(dismissKeyboard)
-     forControlEvents:UIControlEventEditingDidEndOnExit];
-    [search addTarget:self action:@selector(searchTextChanged:)
-     forControlEvents:UIControlEventEditingChanged];
-    [pill addSubview:search];
-    self.searchField = search;
-    self.searchPill = pill;
-    [header addSubview:pill];
-
-    return header;
-}
-
-- (void)dismissKeyboard {
-    [self.searchField resignFirstResponder];
-}
-
-- (BOOL)textFieldShouldReturn:(UITextField *)textField {
-    [textField resignFirstResponder];
-    return YES;
-}
-
-- (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer
-       shouldReceiveTouch:(UITouch *)touch {
-    (void)recognizer;
-    if (!self.searchField.isFirstResponder) return NO;
-    return ![touch.view isDescendantOfView:self.searchPill];
-}
-
-- (void)searchTextChanged:(UITextField *)field {
-    NSString *query = [field.text stringByTrimmingCharactersInSet:
+- (void)updateSearchResultsForSearchController:(UISearchController *)searchController {
+    NSString *query = [searchController.searchBar.text stringByTrimmingCharactersInSet:
         NSCharacterSet.whitespaceCharacterSet];
     if (query.length == 0) {
         self.searchResults = nil;
@@ -487,14 +416,10 @@ UIViewController *YTKACEMakeDownloadLogController(void) {
         [self addChildViewController:child];
         [self.view addSubview:child.view];
         [child didMoveToParentViewController:self];
-        [self.navigationController setNavigationBarHidden:YES animated:NO];
         self.searchChild = child;
         if ([child isKindOfClass:UITableViewController.class]) {
             UITableView *inner = ((UITableViewController *)child).tableView;
-            inner.contentInsetAdjustmentBehavior =
-                UIScrollViewContentInsetAdjustmentNever;
-            inner.keyboardDismissMode =
-                UIScrollViewKeyboardDismissModeOnDrag;
+            inner.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
         }
         self.tableView.hidden = YES;
         [self.tableView reloadData];
@@ -542,30 +467,18 @@ UIViewController *YTKACEMakeDownloadLogController(void) {
     NSDictionary *info = NSBundle.mainBundle.infoDictionary;
     NSString *youtubeVersion = info[@"CFBundleShortVersionString"] ?: YTKACELocalized(@"Unknown");
     NSString *bundleID = NSBundle.mainBundle.bundleIdentifier ?: @"com.google.ios.youtube";
-    return [NSString stringWithFormat:YTKACELocalized(@"YTKACE %@  •  YouTube %@\n%@\n%@  •  iOS %@"),
+    return [NSString stringWithFormat:YTKACELocalized(@"FlexTube %@  •  YouTube %@\n%@\n%@  •  iOS %@"),
         YTKACEVersion, youtubeVersion, bundleID, model,
         UIDevice.currentDevice.systemVersion];
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
     (void)tableView;
-    if (self.searchResults != nil) return 62.0;
+    if (self.searchResults != nil) return 56.0;
     if (indexPath.section == (NSInteger)YTKACESettingsMenu().count && indexPath.row == 1) {
-        return 92.0;
+        return 82.0;
     }
-    return 62.0;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-    (void)tableView;
-    (void)section;
-    return 30.0;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-    (void)tableView;
-    (void)section;
-    return 8.0;
+    return 56.0;
 }
 
 - (UITableViewCell *)baseCellForTableView:(UITableView *)tableView
@@ -576,12 +489,11 @@ UIViewController *YTKACEMakeDownloadLogController(void) {
         cell = [[UITableViewCell alloc] initWithStyle:style reuseIdentifier:identifier];
     }
     cell.backgroundColor = YTKACERootCellBackground();
-    // Rows place their arrows by their own safe area; see viewDidLayoutSubviews.
     cell.insetsLayoutMarginsFromSafeArea = !self.listUsesBarColumn;
     cell.textLabel.text = nil;
     cell.detailTextLabel.text = nil;
-    cell.textLabel.font = [UIFont systemFontOfSize:17.0];
-    cell.detailTextLabel.font = [UIFont systemFontOfSize:12.0];
+    cell.textLabel.font = [UIFont systemFontOfSize:16.5 weight:UIFontWeightRegular];
+    cell.detailTextLabel.font = [UIFont systemFontOfSize:12.5];
     cell.textLabel.textColor = UIColor.labelColor;
     cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
     cell.imageView.tintColor = UIColor.labelColor;
@@ -590,12 +502,6 @@ UIViewController *YTKACEMakeDownloadLogController(void) {
     cell.accessoryType = UITableViewCellAccessoryNone;
     cell.selectionStyle = UITableViewCellSelectionStyleDefault;
     return cell;
-}
-
-- (void)configureImageForCell:(UITableViewCell *)cell
-                         asset:(NSString *)asset
-                         symbol:(NSString *)symbol {
-    cell.imageView.image = YTKACETemplateImage(asset, symbol);
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView
@@ -630,13 +536,15 @@ UIViewController *YTKACEMakeDownloadLogController(void) {
         UITableViewCell *cell = [self baseCellForTableView:tableView style:UITableViewCellStyleSubtitle];
         cell.textLabel.text = YTKACELocalized(row[@"title"]);
         cell.detailTextLabel.text = YTKACELocalized(row[@"detail"]);
+        UIImage *icon = nil;
         if ([row[@"symbol"] isEqualToString:@"sponsor"]) {
-            cell.imageView.image = YTKACESponsorIcon();
+            icon = YTKACESponsorIcon();
         } else if ([row[@"symbol"] isEqualToString:@"shorts"]) {
-            cell.imageView.image = YTKACEShortsIcon();
+            icon = YTKACEShortsIcon();
         } else {
-            [self configureImageForCell:cell asset:@"" symbol:row[@"symbol"]];
+            icon = YTKACETemplateImage(@"", row[@"symbol"]);
         }
+        cell.imageView.image = YTKACERoundedIconBadge(icon, YTKACEBadgeColorForPageID(row[@"id"]));
         cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
         return cell;
     }
@@ -645,16 +553,18 @@ UIViewController *YTKACEMakeDownloadLogController(void) {
         UITableViewCell *cell = [self baseCellForTableView:tableView style:UITableViewCellStyleDefault];
         cell.textLabel.text = [self deviceInformationText];
         cell.textLabel.textColor = UIColor.secondaryLabelColor;
-        cell.textLabel.font = [UIFont systemFontOfSize:15.0 weight:UIFontWeightRegular];
+        cell.textLabel.font = [UIFont systemFontOfSize:13.5 weight:UIFontWeightRegular];
         cell.textLabel.numberOfLines = 3;
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
         return cell;
     }
 
     UITableViewCell *cell = [self baseCellForTableView:tableView style:UITableViewCellStyleValue1];
-    cell.textLabel.text = YTKACELocalized(@"itzzace");
-    cell.detailTextLabel.text = @"YTKACE";
-    cell.imageView.image = YTKACEAssetImage(@"YTKIco", @"person.crop.circle");
+    cell.textLabel.text = YTKACELocalized(@"sevaleva-flex");
+    cell.detailTextLabel.text = [NSString stringWithFormat:@"FlexTube v%@", YTKACEVersion];
+    cell.imageView.image = YTKACERoundedIconBadge(
+        [UIImage systemImageNamed:@"person.crop.circle"], UIColor.systemGrayColor);
+    cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     cell.selectionStyle = UITableViewCellSelectionStyleDefault;
     return cell;
 }
@@ -663,14 +573,14 @@ UIViewController *YTKACEMakeDownloadLogController(void) {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     if (self.searchResults != nil) {
         if (self.searchResults.count == 0) return;
-        [self.searchField resignFirstResponder];
+        self.searchController.active = NO;
         YTKACEOpenSettingsRecord(self.searchResults[(NSUInteger)indexPath.row], self);
         return;
     }
     NSArray *menu = YTKACESettingsMenu();
     if (indexPath.section >= (NSInteger)menu.count) {
         if (indexPath.row != 0) return;
-        NSURL *URL = [NSURL URLWithString:@"https://github.com/itzzace/ytkace"];
+        NSURL *URL = [NSURL URLWithString:@"https://github.com/sevaleva-flex/FlexTube"];
         [UIApplication.sharedApplication openURL:URL options:@{}
                                completionHandler:nil];
         return;
@@ -678,7 +588,6 @@ UIViewController *YTKACEMakeDownloadLogController(void) {
     NSDictionary *row = menu[(NSUInteger)indexPath.section][@"rows"][(NSUInteger)indexPath.row];
     UIViewController *controller = YTKACEMakeSettingsPage(row[@"id"]);
     if (controller != nil) {
-        [self.navigationController setNavigationBarHidden:NO animated:NO];
         [self.navigationController pushViewController:controller animated:YES];
     }
 }
@@ -712,7 +621,9 @@ UINavigationController *YTKACEMakeSettingsNavigationController(void) {
     YTKACERootOptionsController *root = [YTKACERootOptionsController new];
     UINavigationController *navigation = [[UINavigationController alloc]
         initWithRootViewController:root];
-    navigation.modalPresentationStyle = UIModalPresentationFullScreen;
+    navigation.navigationBar.prefersLargeTitles = YES;
+    navigation.modalPresentationStyle = UIModalPresentationPageSheet;
+    navigation.sheetPresentationController.prefersGrabberVisible = NO;
     objc_setAssociatedObject(navigation, YTKACEOwnedNavigationKey, @YES,
                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return navigation;

@@ -812,7 +812,7 @@ static void YTKACEStoreCompleted(NSURL *URL, NSTimeInterval duration,
     if (self.currentURL == nil) return;
     NSMutableDictionary *info = [NSMutableDictionary dictionary];
     info[MPMediaItemPropertyTitle] =
-        self.currentURL.lastPathComponent.stringByDeletingPathExtension ?: @"YTKACE";
+        self.currentURL.lastPathComponent.stringByDeletingPathExtension ?: @"FlexTube";
     NSTimeInterval duration = CMTimeGetSeconds(self.player.currentItem.duration);
     NSTimeInterval elapsed = CMTimeGetSeconds(self.player.currentTime);
     if (!(isfinite(duration) && duration > 0.0) &&
@@ -1569,10 +1569,17 @@ static NSString *YTKACERepeatModeText(NSInteger mode) {
     self = [super initWithFrame:CGRectZero];
     if (self == nil) return nil;
     self.session = session;
-    self.backgroundColor = [UIColor colorWithWhite:0.06 alpha:1.0];
+    self.backgroundColor = UIColor.clearColor;
     self.layer.cornerRadius = 18.0;
     self.layer.cornerCurve = kCACornerCurveContinuous;
+    self.layer.borderWidth = 0.5;
+    self.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.12].CGColor;
     self.clipsToBounds = YES;
+    UIVisualEffectView *blur = [[UIVisualEffectView alloc]
+        initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterialDark]];
+    blur.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    blur.frame = self.bounds;
+    [self addSubview:blur];
 
     self.titleLabel = [UILabel new];
     self.titleLabel.font = [UIFont systemFontOfSize:16.0 weight:UIFontWeightBold];
@@ -2260,10 +2267,11 @@ static BOOL YTKACECanForceOrientation(void) {
     [self.view addSubview:self.seekIndicator];
 
     self.skipButton = [UIButton buttonWithType:UIButtonTypeSystem];
-    self.skipButton.backgroundColor = [UIColor colorWithWhite:0.08 alpha:0.9];
+    self.skipButton.backgroundColor = [UIColor colorWithWhite:0.12 alpha:0.78];
     self.skipButton.layer.cornerRadius = 18.0;
-    self.skipButton.layer.borderWidth = 1.0;
-    self.skipButton.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.25].CGColor;
+    self.skipButton.layer.cornerCurve = kCACornerCurveContinuous;
+    self.skipButton.layer.borderWidth = 0.5;
+    self.skipButton.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.20].CGColor;
     self.skipButton.titleLabel.font = [UIFont systemFontOfSize:14.0 weight:UIFontWeightSemibold];
     [self.skipButton setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
     self.skipButton.hidden = YES;
@@ -2321,7 +2329,7 @@ static BOOL YTKACECanForceOrientation(void) {
 
 - (void)buildOptions {
     self.optionsView = [UIView new];
-    self.optionsView.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.55];
+    self.optionsView.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.42];
     self.optionsView.translatesAutoresizingMaskIntoConstraints = NO;
     self.optionsView.hidden = YES;
     [self.view addSubview:self.optionsView];
@@ -2332,9 +2340,23 @@ static BOOL YTKACECanForceOrientation(void) {
     [self.optionsView addGestureRecognizer:dismiss];
 
     UIView *card = [UIView new];
-    card.backgroundColor = [UIColor colorWithWhite:0.035 alpha:0.98];
-    card.layer.cornerRadius = 22.0;
+    card.backgroundColor = UIColor.clearColor;
+    card.layer.cornerRadius = 20.0;
+    card.layer.cornerCurve = kCACornerCurveContinuous;
+    card.layer.borderWidth = 0.5;
+    card.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.14].CGColor;
+    card.clipsToBounds = YES;
     card.translatesAutoresizingMaskIntoConstraints = NO;
+    UIVisualEffectView *cardBlur = [[UIVisualEffectView alloc]
+        initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterialDark]];
+    cardBlur.translatesAutoresizingMaskIntoConstraints = NO;
+    [card addSubview:cardBlur];
+    [NSLayoutConstraint activateConstraints:@[
+        [cardBlur.topAnchor constraintEqualToAnchor:card.topAnchor],
+        [cardBlur.bottomAnchor constraintEqualToAnchor:card.bottomAnchor],
+        [cardBlur.leadingAnchor constraintEqualToAnchor:card.leadingAnchor],
+        [cardBlur.trailingAnchor constraintEqualToAnchor:card.trailingAnchor]
+    ]];
     self.optionsCard = card;
     [self.optionsView addSubview:card];
 
@@ -2780,25 +2802,41 @@ static BOOL YTKACECanForceOrientation(void) {
 }
 
 - (void)showHUD:(NSString *)text {
+    UIView *pill = [UIView new];
+    pill.layer.cornerRadius = 16.0;
+    pill.layer.cornerCurve = kCACornerCurveContinuous;
+    pill.layer.borderWidth = 0.5;
+    pill.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.14].CGColor;
+    pill.clipsToBounds = YES;
+    pill.translatesAutoresizingMaskIntoConstraints = NO;
+    UIVisualEffectView *blur = [[UIVisualEffectView alloc]
+        initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterialDark]];
+    blur.translatesAutoresizingMaskIntoConstraints = NO;
+    [pill addSubview:blur];
     UILabel *hud = [UILabel new];
-    hud.text = [NSString stringWithFormat:@"   %@   ", text];
+    hud.text = text;
     hud.textColor = UIColor.whiteColor;
-    hud.font = [UIFont systemFontOfSize:14.0 weight:UIFontWeightSemibold];
-    hud.backgroundColor = [UIColor colorWithWhite:0.08 alpha:0.9];
-    hud.layer.cornerRadius = 16.0;
-    hud.layer.masksToBounds = YES;
+    hud.font = [UIFont systemFontOfSize:14.0 weight:UIFontWeightMedium];
     hud.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.view addSubview:hud];
+    [pill addSubview:hud];
+    [self.view addSubview:pill];
     [NSLayoutConstraint activateConstraints:@[
-        [hud.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
-        [hud.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor
-                                      constant:64.0],
-        [hud.heightAnchor constraintEqualToConstant:32.0]
+        [blur.topAnchor constraintEqualToAnchor:pill.topAnchor],
+        [blur.bottomAnchor constraintEqualToAnchor:pill.bottomAnchor],
+        [blur.leadingAnchor constraintEqualToAnchor:pill.leadingAnchor],
+        [blur.trailingAnchor constraintEqualToAnchor:pill.trailingAnchor],
+        [hud.leadingAnchor constraintEqualToAnchor:pill.leadingAnchor constant:14.0],
+        [hud.trailingAnchor constraintEqualToAnchor:pill.trailingAnchor constant:-14.0],
+        [hud.centerYAnchor constraintEqualToAnchor:pill.centerYAnchor],
+        [pill.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [pill.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor
+                                       constant:64.0],
+        [pill.heightAnchor constraintEqualToConstant:32.0]
     ]];
     [UIView animateWithDuration:0.25 delay:1.4 options:0 animations:^{
-        hud.alpha = 0.0;
+        pill.alpha = 0.0;
     } completion:^(__unused BOOL finished) {
-        [hud removeFromSuperview];
+        [pill removeFromSuperview];
     }];
 }
 

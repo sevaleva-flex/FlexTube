@@ -283,15 +283,19 @@ static void YTKACEShowSponsorSkippedHUD(id controller, double start, NSString *c
         YTKACESponsorUndoTarget *target = YTKACESponsorUndoTarget.sharedTarget;
         YTKACEFadeOutSponsorBanner(target.banner);
         UIView *banner = [UIView new];
-        banner.backgroundColor = [UIColor colorWithWhite:0.08 alpha:0.94];
-        banner.layer.cornerRadius = 12.0;
+        banner.layer.cornerRadius = 16.0;
+        banner.layer.cornerCurve = kCACornerCurveContinuous;
+        banner.layer.shadowColor = UIColor.blackColor.CGColor;
+        banner.layer.shadowOpacity = 0.16;
+        banner.layer.shadowRadius = 10.0;
+        banner.layer.shadowOffset = CGSizeMake(0.0, 4.0);
         banner.translatesAutoresizingMaskIntoConstraints = NO;
         UILabel *label = [UILabel new];
         label.text = [NSString stringWithFormat:@"%@ %@",
                       YTKACESponsorCategoryTitle(category),
                       YTKACELocalized(@"segment skipped")];
         label.textColor = UIColor.whiteColor;
-        label.font = [UIFont systemFontOfSize:14.0 weight:UIFontWeightSemibold];
+        label.font = [UIFont systemFontOfSize:14.0 weight:UIFontWeightMedium];
         UIButton *undo = [UIButton buttonWithType:UIButtonTypeSystem];
         [undo setTitle:YTKACELocalized(@"Unskip") forState:UIControlStateNormal];
         [undo setTitleColor:YTKACEAccentColor() forState:UIControlStateNormal];
@@ -305,7 +309,7 @@ static void YTKACEShowSponsorSkippedHUD(id controller, double start, NSString *c
         content.spacing = 18.0;
         content.translatesAutoresizingMaskIntoConstraints = NO;
         [banner addSubview:content];
-        YTKACEApplyGlassBackground(banner, YES);
+        YTKACEApplyMaterialBackground(banner, YES);
         [presenter.view addSubview:banner];
         UILayoutGuide *safe = presenter.view.safeAreaLayoutGuide;
         [NSLayoutConstraint activateConstraints:@[
@@ -383,14 +387,18 @@ static void YTKACEAskToSkipSponsor(id controller, double start, double end,
         YTKACESponsorSkipTarget *target = YTKACESponsorSkipTarget.sharedTarget;
         YTKACEFadeOutSponsorBanner(target.banner);
         UIView *banner = [UIView new];
-        banner.backgroundColor = [UIColor colorWithWhite:0.08 alpha:0.94];
-        banner.layer.cornerRadius = 12.0;
+        banner.layer.cornerRadius = 16.0;
+        banner.layer.cornerCurve = kCACornerCurveContinuous;
+        banner.layer.shadowColor = UIColor.blackColor.CGColor;
+        banner.layer.shadowOpacity = 0.16;
+        banner.layer.shadowRadius = 10.0;
+        banner.layer.shadowOffset = CGSizeMake(0.0, 4.0);
         banner.translatesAutoresizingMaskIntoConstraints = NO;
         UILabel *label = [UILabel new];
         label.text = [NSString stringWithFormat:@"%@ segment detected",
                       YTKACESponsorCategoryTitle(category)];
         label.textColor = UIColor.whiteColor;
-        label.font = [UIFont systemFontOfSize:14.0 weight:UIFontWeightSemibold];
+        label.font = [UIFont systemFontOfSize:14.0 weight:UIFontWeightMedium];
         UIButton *skip = [UIButton buttonWithType:UIButtonTypeSystem];
         [skip setTitle:YTKACELocalized(@"Skip") forState:UIControlStateNormal];
         [skip setTitleColor:YTKACEAccentColor() forState:UIControlStateNormal];
@@ -405,7 +413,7 @@ static void YTKACEAskToSkipSponsor(id controller, double start, double end,
         content.spacing = 18.0;
         content.translatesAutoresizingMaskIntoConstraints = NO;
         [banner addSubview:content];
-        YTKACEApplyGlassBackground(banner, YES);
+        YTKACEApplyMaterialBackground(banner, YES);
         [presenter.view addSubview:banner];
         UILayoutGuide *safe = presenter.view.safeAreaLayoutGuide;
         [NSLayoutConstraint activateConstraints:@[

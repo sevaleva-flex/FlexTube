@@ -223,13 +223,16 @@ static UIButton *YTKACEMiniButton(NSString *symbol, CGFloat size, id target, SEL
     if (self.card != nil) return;
     self.card = [UIView new];
     self.card.layer.shadowColor = UIColor.blackColor.CGColor;
-    self.card.layer.shadowOpacity = 0.35;
-    self.card.layer.shadowRadius = 12.0;
+    self.card.layer.shadowOpacity = 0.22;
+    self.card.layer.shadowRadius = 10.0;
     self.card.layer.shadowOffset = CGSizeMake(0.0, 4.0);
 
     self.content = [UIView new];
     self.content.backgroundColor = UIColor.blackColor;
-    self.content.layer.cornerRadius = 12.0;
+    self.content.layer.cornerRadius = 14.0;
+    self.content.layer.cornerCurve = kCACornerCurveContinuous;
+    self.content.layer.borderWidth = 0.5;
+    self.content.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.14].CGColor;
     self.content.clipsToBounds = YES;
     self.content.autoresizingMask = UIViewAutoresizingFlexibleWidth |
         UIViewAutoresizingFlexibleHeight;

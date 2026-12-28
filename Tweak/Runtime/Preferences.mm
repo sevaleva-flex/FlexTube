@@ -199,6 +199,7 @@ void YTKACERegisterDefaults(void) {
         @"YTKACE.Preference.Playback.Fix": @NO,
         @"YTKACE.Preference.Shorts.LimitCount": @20,
         @"YTKACE.Preference.Tabs.FrostedHidden": @NO,
+        @"YTKACE.Preference.Tabs.GlassMode": @3,
         @"YTKACE.Preference.Tabs.GlassMinimize": @NO,
         @"YTKACE.Preference.Tabs.KeepVisible": @NO,
         @"YTKACE.Preference.Tabs.SelectedTint": @0,
@@ -352,6 +353,26 @@ UIColor *YTKACEInterfaceSurfaceColor(UITraitCollection *traits) {
         : [UIColor colorWithWhite:0.95 alpha:1.0];
 }
 
+UIColor *YTKACEGroupedBackgroundColor(UITraitCollection *traits) {
+    if (YTKACEOLEDActive(traits)) {
+        return UIColor.blackColor;
+    }
+    if (traits != nil && traits.userInterfaceStyle != UIUserInterfaceStyleUnspecified) {
+        return [UIColor.systemGroupedBackgroundColor resolvedColorWithTraitCollection:traits];
+    }
+    return UIColor.systemGroupedBackgroundColor;
+}
+
+UIColor *YTKACEGroupedCellBackgroundColor(UITraitCollection *traits) {
+    if (YTKACEOLEDActive(traits)) {
+        return [UIColor colorWithWhite:0.08 alpha:1.0];
+    }
+    if (traits != nil && traits.userInterfaceStyle != UIUserInterfaceStyleUnspecified) {
+        return [UIColor.secondarySystemGroupedBackgroundColor resolvedColorWithTraitCollection:traits];
+    }
+    return UIColor.secondarySystemGroupedBackgroundColor;
+}
+
 BOOL YTKACESponsorBlockEnabled(void) {
     if (!YTKACEMasterEnabled()) {
         return NO;
@@ -479,23 +500,22 @@ NSURL *YTKACEApplicationSupportDirectory(void) {
     NSFileManager *manager = NSFileManager.defaultManager;
     NSURL *documents = [manager URLsForDirectory:NSDocumentDirectory
                                         inDomains:NSUserDomainMask].firstObject;
-    NSURL *directory = [documents URLByAppendingPathComponent:@"YTKACE"
+    NSURL *directory = [documents URLByAppendingPathComponent:@"FlexTube"
                                                    isDirectory:YES];
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         NSURL *support = [manager URLsForDirectory:NSApplicationSupportDirectory
                                          inDomains:NSUserDomainMask].firstObject;
-        NSURL *legacy = [support URLByAppendingPathComponent:@"YTKACE"
-                                                  isDirectory:YES];
-        BOOL targetExists = [manager fileExistsAtPath:directory.path];
-        if (!targetExists && [manager fileExistsAtPath:legacy.path]) {
-            [manager moveItemAtURL:legacy toURL:directory error:nil];
-        }
-        [manager createDirectoryAtURL:directory
-          withIntermediateDirectories:YES
-                           attributes:nil
-                                error:nil];
-        if ([manager fileExistsAtPath:legacy.path]) {
+        NSArray<NSURL *> *legacyDirs = @[
+            [documents URLByAppendingPathComponent:@"YTKACE" isDirectory:YES],
+            [support URLByAppendingPathComponent:@"YTKACE" isDirectory:YES]
+        ];
+        for (NSURL *legacy in legacyDirs) {
+            if (![manager fileExistsAtPath:legacy.path]) continue;
+            if (![manager fileExistsAtPath:directory.path]) {
+                [manager moveItemAtURL:legacy toURL:directory error:nil];
+                continue;
+            }
             NSDirectoryEnumerator<NSURL *> *items = [manager
                 enumeratorAtURL:legacy
      includingPropertiesForKeys:@[NSURLIsDirectoryKey]
@@ -518,6 +538,10 @@ NSURL *YTKACEApplicationSupportDirectory(void) {
             }
             [manager removeItemAtURL:legacy error:nil];
         }
+        [manager createDirectoryAtURL:directory
+          withIntermediateDirectories:YES
+                           attributes:nil
+                                error:nil];
         YTKACERepairDownloads(directory);
     });
     return directory;

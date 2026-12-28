@@ -13,14 +13,14 @@
 static NSString * const YTKACEUpdateAlertsKey = @"YTKACE.Preference.App.UpdateAlerts";
 static NSString * const YTKACEUpdateLastCheckKey = @"YTKACE.State.UpdateLastCheck";
 static NSString * const YTKACEUpdateShownVersionKey = @"YTKACE.State.UpdateShownVersion";
-static NSString * const YTKACELatestReleaseURL = @"https://github.com/itzzace/ytkace/releases/latest";
+static NSString * const YTKACELatestReleaseURL = @"https://github.com/sevaleva-flex/FlexTube/releases/latest";
 static const NSTimeInterval YTKACEUpdateCheckInterval = 24.0 * 60.0 * 60.0;
 
 static BOOL YTKACEUpdateCheckRunning;
 
 static void YTKACEShowUpdateAlert(NSString *latest, NSURL *page, NSInteger attempt) {
     NSString *title = YTKACELocalized(@"Update Available");
-    NSString *message = [NSString stringWithFormat:YTKACELocalized(@"YTKACE %@ is out. You have %@."),
+    NSString *message = [NSString stringWithFormat:YTKACELocalized(@"FlexTube %@ is out. You have %@."),
                          latest, YTKACEVersion];
     BOOL shown = YTKACEShowYouTubeConfirmation(title, message, YTKACELocalized(@"View"), ^{
         [UIApplication.sharedApplication openURL:page options:@{} completionHandler:nil];

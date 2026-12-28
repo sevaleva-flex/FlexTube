@@ -36,6 +36,10 @@ FOUNDATION_EXPORT UIColor *YTKACEInterfaceBackgroundColor(
     UITraitCollection * _Nullable traits);
 FOUNDATION_EXPORT UIColor *YTKACEInterfaceSurfaceColor(
     UITraitCollection * _Nullable traits);
+FOUNDATION_EXPORT UIColor *YTKACEGroupedBackgroundColor(
+    UITraitCollection * _Nullable traits);
+FOUNDATION_EXPORT UIColor *YTKACEGroupedCellBackgroundColor(
+    UITraitCollection * _Nullable traits);
 FOUNDATION_EXPORT BOOL YTKACESponsorBlockEnabled(void);
 FOUNDATION_EXPORT void YTKACESetPreference(NSString *key, BOOL enabled);
 FOUNDATION_EXPORT id _Nullable YTKACEPreferenceObject(NSString *key);

@@ -1,6 +1,6 @@
 (() => {
     const APP = "youtube://www.youtube.com";
-    const DONE_KEY = "ytkace-open-in-app";
+    const DONE_KEY = "flextube-open-in-app";
 
     // Turns a YouTube web URL into an app URL, or null for pages the app can't show.
     function appURL(href) {

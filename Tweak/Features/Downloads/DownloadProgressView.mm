@@ -62,9 +62,6 @@ NSNotificationName const YTKACEDownloadJobsDidChangeNotification = @"YTKACEDownl
     UITraitCollection *traits = self.keyWindow.traitCollection ?:
         UIScreen.mainScreen.traitCollection;
     BOOL oled = YTKACEOLEDActive(traits);
-    BOOL dark = traits.userInterfaceStyle == UIUserInterfaceStyleDark;
-    self.card.backgroundColor = oled ? UIColor.blackColor :
-        (dark ? YTKACEInterfaceSurfaceColor(traits) : UIColor.systemBackgroundColor);
     self.thumbnailView.backgroundColor = YTKACEInterfaceSurfaceColor(traits);
     self.titleLabel.textColor = UIColor.labelColor;
     self.detailLabel.textColor = UIColor.tertiaryLabelColor;
@@ -75,14 +72,13 @@ NSNotificationName const YTKACEDownloadJobsDidChangeNotification = @"YTKACEDownl
     self.progressView.trackTintColor = oled
         ? [UIColor colorWithWhite:0.18 alpha:1.0]
         : UIColor.systemGray4Color;
-    self.card.layer.borderWidth = dark ? 0.0 : 0.5;
-    self.card.layer.borderColor = UIColor.separatorColor.CGColor;
-    if (YTKACEApplyGlassBackground(self.card, NO)) {
-        self.card.layer.borderWidth = 0.0;
-        self.card.clipsToBounds = YES;
-    } else {
+    self.card.layer.cornerRadius = 16.0;
+    self.card.layer.cornerCurve = kCACornerCurveContinuous;
+    self.card.layer.shadowOpacity = 0.14;
+    self.card.layer.shadowRadius = 10.0;
+    self.card.layer.shadowOffset = CGSizeMake(0.0, 4.0);
+    if (YTKACEApplyMaterialBackground(self.card, NO)) {
         self.card.clipsToBounds = NO;
-        self.card.layer.shadowOpacity = 0.24;
     }
     [self layoutCard];
 }
@@ -106,10 +102,11 @@ NSNotificationName const YTKACEDownloadJobsDidChangeNotification = @"YTKACEDownl
 
 - (void)makeUI {
     self.card = [[UIView alloc] initWithFrame:CGRectMake(12.0, 0.0, 360.0, 72.0)];
-    self.card.layer.cornerRadius = 12.0;
+    self.card.layer.cornerRadius = 16.0;
+    self.card.layer.cornerCurve = kCACornerCurveContinuous;
     self.card.layer.shadowColor = UIColor.blackColor.CGColor;
-    self.card.layer.shadowOpacity = 0.24;
-    self.card.layer.shadowRadius = 12.0;
+    self.card.layer.shadowOpacity = 0.14;
+    self.card.layer.shadowRadius = 10.0;
     self.card.layer.shadowOffset = CGSizeMake(0.0, 4.0);
     self.card.alpha = 0.0;
     UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc]
@@ -126,6 +123,9 @@ NSNotificationName const YTKACEDownloadJobsDidChangeNotification = @"YTKACEDownl
     self.thumbnailView.contentMode = UIViewContentModeScaleAspectFill;
     self.thumbnailView.clipsToBounds = YES;
     self.thumbnailView.layer.cornerRadius = 8.0;
+    self.thumbnailView.layer.cornerCurve = kCACornerCurveContinuous;
+    self.thumbnailView.layer.borderWidth = 0.5;
+    self.thumbnailView.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.10].CGColor;
     [self.card addSubview:self.thumbnailView];
 
     self.titleLabel = [UILabel new];
@@ -172,7 +172,8 @@ NSNotificationName const YTKACEDownloadJobsDidChangeNotification = @"YTKACEDownl
     self.progressView = [[UIProgressView alloc]
         initWithProgressViewStyle:UIProgressViewStyleDefault];
     self.progressView.progressTintColor = UIColor.systemBlueColor;
-    self.progressView.transform = CGAffineTransformMakeScale(1.0, 2.4);
+    self.progressView.layer.cornerRadius = 2.0;
+    self.progressView.clipsToBounds = YES;
     [self.card addSubview:self.progressView];
     [self applyTheme];
 }

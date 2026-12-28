@@ -168,7 +168,7 @@ static void YTKACESponsorSubmit(NSString *category) {
     NSDictionary *body = @{
         @"videoID": videoID,
         @"userID": YTKACESponsorUserID(),
-        @"userAgent": [NSString stringWithFormat:@"YTKACE/%@", YTKACEVersion],
+        @"userAgent": [NSString stringWithFormat:@"FlexTube/%@", YTKACEVersion],
         @"videoDuration": @(YTKACESponsorActiveDuration()),
         @"segments": @[@{@"segment": @[@(start), @(end)], @"category": category, @"actionType": @"skip"}]
     };

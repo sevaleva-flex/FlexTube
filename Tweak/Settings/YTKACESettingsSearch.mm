@@ -1,6 +1,7 @@
 #import "YTKACESettingsSearch.h"
 #import "YTKACESettingsPages.h"
 #import "../Runtime/Localization.h"
+#import "../Runtime/Preferences.h"
 #import "../UI/Assets.h"
 
 #import <objc/message.h>
@@ -125,7 +126,9 @@ void YTKACEOpenSettingsRecord(NSDictionary *record, UIViewController *presenter)
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.view.backgroundColor = UIColor.systemBackgroundColor;
+    self.view.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+        return YTKACEGroupedBackgroundColor(traits);
+    }];
 
     self.searchBar = [UISearchBar new];
     self.searchBar.delegate = self;

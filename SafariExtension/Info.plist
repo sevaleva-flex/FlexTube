@@ -5,15 +5,15 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Open in YTKACE</string>
+	<string>Open in FlexTube</string>
 	<key>CFBundleExecutable</key>
-	<string>OpenInYTKACE</string>
+	<string>OpenInFlexTube</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.google.ios.youtube.OpenInYTKACE</string>
+	<string>com.google.ios.youtube.OpenInFlexTube</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>OpenInYTKACE</string>
+	<string>OpenInFlexTube</string>
 	<key>CFBundlePackageType</key>
 	<string>XPC!</string>
 	<key>CFBundleShortVersionString</key>

@@ -135,7 +135,8 @@ static void YTKACERightButtonsLayoutSubviews(UIView *receiver, SEL selector) {
     [button setImage:[YTKACEGearImage()
         imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate]
              forState:UIControlStateNormal];
-    button.accessibilityLabel = @"YTKACE Settings";
+    button.accessibilityLabel = @"FlexTube Settings";
+    button.accessibilityIdentifier = @"FlexTubeSettingsButton";
     [button addTarget:YTKACESettingsPresenter.sharedPresenter
                action:@selector(openSettings)
      forControlEvents:UIControlEventTouchUpInside];

@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>YTKACE</title>
-<meta name="description" content="Open-source YouTube enhancement for iOS. Downloads, SponsorBlock, background playback, and no ads.">
-<meta property="og:title" content="YTKACE">
-<meta property="og:description" content="Open-source YouTube enhancement for iOS.">
+<title>FlexTube</title>
+<meta name="description" content="Personal YouTube enhancement for iOS. Downloads, SponsorBlock, background playback, and a clean iOS 18 interface without ads.">
+<meta property="og:title" content="FlexTube">
+<meta property="og:description" content="Personal YouTube enhancement for iOS.">
 <meta name="theme-color" content="#0b0b0c">
 <style>
   :root {
-    --accent: #bf0013;
-    --accent-soft: rgba(191, 0, 19, 0.15);
+    --accent: #ff3b30;
+    --accent-soft: rgba(255, 59, 48, 0.14);
     --bg: #0b0b0c;
-    --panel: #141416;
+    --panel: #1c1c1e;
     --line: rgba(255, 255, 255, 0.09);
-    --text: #f2f2f3;
-    --muted: #9a9aa2;
+    --text: #f2f2f7;
+    --muted: #8e8e93;
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
@@ -87,7 +87,7 @@
     gap: 8px;
     padding: 13px 22px;
     border: 1px solid transparent;
-    border-radius: 999px;
+    border-radius: 14px;
     font-size: 15px;
     font-weight: 600;
     text-decoration: none;
@@ -96,7 +96,7 @@
   }
   .btn:active { transform: scale(0.97); }
   .btn-primary { background: var(--accent); color: #fff; }
-  .btn-primary:hover { background: #d40016; }
+  .btn-primary:hover { background: #ff453a; }
   .btn-ghost {
     background: transparent;
     border-color: var(--line);
@@ -197,15 +197,15 @@
 
 <header>
   <div class="wrap">
-    <h1 class="mark">YT<span>KACE</span></h1>
-    <p class="tagline">An open-source YouTube enhancement for iOS. Downloads, SponsorBlock, background playback, and a player without ads.</p>
+    <h1 class="mark">Flex<span>Tube</span></h1>
+    <p class="tagline">A personal YouTube enhancement for iOS. Downloads, SponsorBlock, background playback, and a clean iOS 18 interface without ads.</p>
     <div class="version">Version 0.0.0</div>
     <div class="actions">
-      <a class="btn btn-primary" href="sileo://source/https://itzzace.github.io/ytkace/">Add to Sileo</a>
-      <button class="btn btn-ghost" id="copy" type="button" data-url="https://itzzace.github.io/ytkace/">Copy repo URL</button>
-      <a class="btn btn-ghost" href="https://github.com/itzzace/ytkace/releases/latest">Download IPA</a>
+      <a class="btn btn-primary" href="sileo://source/https://sevaleva-flex.github.io/FlexTube/">Add to Sileo</a>
+      <button class="btn btn-ghost" id="copy" type="button" data-url="https://sevaleva-flex.github.io/FlexTube/">Copy repo URL</button>
+      <a class="btn btn-ghost" href="https://github.com/sevaleva-flex/FlexTube/releases/latest">Download IPA</a>
     </div>
-    <p class="repo-line"><code>https://itzzace.github.io/ytkace/</code></p>
+    <p class="repo-line"><code>https://sevaleva-flex.github.io/FlexTube/</code></p>
   </div>
 </header>
 
@@ -214,7 +214,7 @@
     <h2>Screenshots</h2>
     <p class="lede">Running on iOS.</p>
     <div class="shots">
-      <figure><img src="screenshots/settings.png" alt="YTKACE settings" loading="lazy" width="800" height="1200"><figcaption>Settings</figcaption></figure>
+      <figure><img src="screenshots/settings.png" alt="FlexTube settings" loading="lazy" width="800" height="1200"><figcaption>Settings</figcaption></figure>
       <figure><img src="screenshots/video-player.png" alt="Video player" loading="lazy" width="800" height="1200"><figcaption>Player</figcaption></figure>
       <figure><img src="screenshots/glass-menu.png" alt="Liquid Glass menu" loading="lazy" width="800" height="1200"><figcaption>Glass menus</figcaption></figure>
       <figure><img src="screenshots/glass-quality-sheet.png" alt="Liquid Glass quality sheet" loading="lazy" width="800" height="1200"><figcaption>Glass sheets</figcaption></figure>
@@ -241,14 +241,14 @@
     <ol class="steps">
       <li><strong>Jailbroken.</strong> Tap Add to Sileo above, or add the URL by hand in Sileo, Zebra, or Cydia. Rootless and roothide packages are both published.</li>
       <li><strong>Sideloaded.</strong> Download the IPA from the latest release and install it with TrollStore, AltStore, SideStore, or LiveContainer.</li>
-      <li><strong>Open YouTube.</strong> YTKACE appears as its own tab and inside the native settings.</li>
+      <li><strong>Open YouTube.</strong> FlexTube appears as its own tab and inside the native settings.</li>
     </ol>
   </div>
 </section>
 
 <footer>
   <div class="wrap">
-    <p><a href="https://github.com/itzzace/ytkace">GitHub</a> &nbsp;·&nbsp; <a href="https://github.com/itzzace/ytkace/issues">Issues</a> &nbsp;·&nbsp; <a href="https://github.com/itzzace/ytkace/releases">Releases</a></p>
+    <p><a href="https://github.com/sevaleva-flex/FlexTube">GitHub</a> &nbsp;·&nbsp; <a href="https://github.com/sevaleva-flex/FlexTube/issues">Issues</a> &nbsp;·&nbsp; <a href="https://github.com/sevaleva-flex/FlexTube/releases">Releases</a></p>
     <p class="disclaimer">Not affiliated with, endorsed by, or sponsored by YouTube or Google.</p>
   </div>
 </footer>

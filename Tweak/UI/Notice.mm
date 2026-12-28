@@ -7,6 +7,7 @@
 #import <objc/runtime.h>
 
 static const void *YTKACENoticeGlassAssociation = &YTKACENoticeGlassAssociation;
+static const void *YTKACENoticeMaterialAssociation = &YTKACENoticeMaterialAssociation;
 
 BOOL YTKACEApplyGlassBackground(UIView *view, BOOL dark) {
     UIVisualEffectView *glass = objc_getAssociatedObject(view, YTKACENoticeGlassAssociation);
@@ -16,6 +17,8 @@ BOOL YTKACEApplyGlassBackground(UIView *view, BOOL dark) {
         [glass removeFromSuperview];
         return NO;
     }
+    UIVisualEffectView *material = objc_getAssociatedObject(view, YTKACENoticeMaterialAssociation);
+    [material removeFromSuperview];
     if (glass == nil) {
         Class effectClass = NSClassFromString(@"UIGlassEffect");
         SEL styleSelector = NSSelectorFromString(@"effectWithStyle:");
@@ -43,6 +46,45 @@ BOOL YTKACEApplyGlassBackground(UIView *view, BOOL dark) {
     glass.layer.cornerRadius = view.layer.cornerRadius;
     view.backgroundColor = UIColor.clearColor;
     view.layer.shadowOpacity = 0.0;
+    if (dark) view.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+    return YES;
+}
+
+BOOL YTKACEApplyMaterialBackground(UIView *view, BOOL dark) {
+    if (view == nil) return NO;
+    if (YTKACEApplyGlassBackground(view, dark)) return YES;
+    UIVisualEffectView *material = objc_getAssociatedObject(view, YTKACENoticeMaterialAssociation);
+    UIBlurEffectStyle style = dark
+        ? UIBlurEffectStyleSystemChromeMaterialDark
+        : UIBlurEffectStyleSystemMaterial;
+    if (material == nil) {
+        material = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:style]];
+        material.userInteractionEnabled = NO;
+        material.translatesAutoresizingMaskIntoConstraints = NO;
+        material.clipsToBounds = YES;
+        material.layer.cornerCurve = kCACornerCurveContinuous;
+        objc_setAssociatedObject(view, YTKACENoticeMaterialAssociation, material, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    } else {
+        material.effect = [UIBlurEffect effectWithStyle:style];
+    }
+    if (material.superview != view) {
+        [view insertSubview:material atIndex:0];
+        [NSLayoutConstraint activateConstraints:@[
+            [material.topAnchor constraintEqualToAnchor:view.topAnchor],
+            [material.bottomAnchor constraintEqualToAnchor:view.bottomAnchor],
+            [material.leadingAnchor constraintEqualToAnchor:view.leadingAnchor],
+            [material.trailingAnchor constraintEqualToAnchor:view.trailingAnchor]
+        ]];
+    } else {
+        [view sendSubviewToBack:material];
+    }
+    material.layer.cornerRadius = view.layer.cornerRadius;
+    view.layer.cornerCurve = kCACornerCurveContinuous;
+    view.backgroundColor = UIColor.clearColor;
+    view.layer.borderWidth = 0.5;
+    view.layer.borderColor = (dark
+        ? [UIColor colorWithWhite:1.0 alpha:0.12]
+        : UIColor.separatorColor).CGColor;
     if (dark) view.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
     return YES;
 }
@@ -144,36 +186,48 @@ void YTKACEShowNotice(NSString *message) {
         [old removeFromSuperview];
         UIView *banner = [UIView new];
         banner.tag = 0x594B4E54;
-        banner.backgroundColor = [UIColor colorWithWhite:0.08 alpha:0.94];
-        banner.layer.cornerRadius = 12.0;
-        banner.layer.masksToBounds = YES;
+        banner.layer.cornerRadius = 16.0;
+        banner.layer.cornerCurve = kCACornerCurveContinuous;
+        banner.layer.shadowColor = UIColor.blackColor.CGColor;
+        banner.layer.shadowOpacity = 0.16;
+        banner.layer.shadowRadius = 10.0;
+        banner.layer.shadowOffset = CGSizeMake(0.0, 4.0);
         banner.translatesAutoresizingMaskIntoConstraints = NO;
         UILabel *label = [UILabel new];
         label.text = message;
         label.textColor = UIColor.whiteColor;
-        label.font = [UIFont systemFontOfSize:14.0 weight:UIFontWeightSemibold];
+        label.font = [UIFont systemFontOfSize:14.0 weight:UIFontWeightMedium];
         label.textAlignment = NSTextAlignmentCenter;
         label.numberOfLines = 0;
         label.translatesAutoresizingMaskIntoConstraints = NO;
         [banner addSubview:label];
-        YTKACEApplyGlassBackground(banner, YES);
+        YTKACEApplyMaterialBackground(banner, YES);
         [host addSubview:banner];
         UILayoutGuide *safe = host.safeAreaLayoutGuide;
         [NSLayoutConstraint activateConstraints:@[
             [banner.centerXAnchor constraintEqualToAnchor:safe.centerXAnchor],
             [banner.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-54.0],
-            [banner.widthAnchor constraintGreaterThanOrEqualToConstant:160.0],
+            [banner.widthAnchor constraintGreaterThanOrEqualToConstant:156.0],
             [banner.widthAnchor constraintLessThanOrEqualToAnchor:safe.widthAnchor constant:-28.0],
-            [label.topAnchor constraintEqualToAnchor:banner.topAnchor constant:12.0],
-            [label.bottomAnchor constraintEqualToAnchor:banner.bottomAnchor constant:-12.0],
+            [label.topAnchor constraintEqualToAnchor:banner.topAnchor constant:11.0],
+            [label.bottomAnchor constraintEqualToAnchor:banner.bottomAnchor constant:-11.0],
             [label.leadingAnchor constraintEqualToAnchor:banner.leadingAnchor constant:16.0],
             [label.trailingAnchor constraintEqualToAnchor:banner.trailingAnchor constant:-16.0]
         ]];
+        banner.alpha = 0.0;
+        banner.transform = CGAffineTransformMakeTranslation(0.0, 8.0);
+        [UIView animateWithDuration:0.26 delay:0.0 usingSpringWithDamping:0.88
+              initialSpringVelocity:0.0 options:UIViewAnimationOptionAllowUserInteraction animations:^{
+            banner.alpha = 1.0;
+            banner.transform = CGAffineTransformIdentity;
+        } completion:nil];
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3.0 * NSEC_PER_SEC)),
             dispatch_get_main_queue(), ^{
                 if (banner.superview != nil) {
-                    [UIView animateWithDuration:0.2 animations:^{ banner.alpha = 0.0; }
-                        completion:^(__unused BOOL finished) { [banner removeFromSuperview]; }];
+                    [UIView animateWithDuration:0.2 animations:^{
+                        banner.alpha = 0.0;
+                        banner.transform = CGAffineTransformMakeTranslation(0.0, 4.0);
+                    } completion:^(__unused BOOL finished) { [banner removeFromSuperview]; }];
                 }
             });
     });

@@ -91,8 +91,9 @@ static BOOL YTKACENameHasAny(NSString *name, NSArray<NSString *> *words) {
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [self.navigationController setNavigationBarHidden:NO animated:NO];
+    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
     YTKACEApplyAppearance(self);
-    self.tableView.backgroundColor = YTKACEInterfaceBackgroundColor(self.traitCollection);
+    self.tableView.backgroundColor = YTKACEGroupedBackgroundColor(self.traitCollection);
     [self.tableView reloadData];
 }
 
@@ -108,6 +109,7 @@ static BOOL YTKACENameHasAny(NSString *name, NSArray<NSString *> *words) {
         [chip setTitle:YTKACELocalized(topics[index][@"title"]) forState:UIControlStateNormal];
         chip.titleLabel.font = [UIFont systemFontOfSize:14.0 weight:UIFontWeightMedium];
         chip.layer.cornerRadius = 15.0;
+        chip.layer.cornerCurve = kCACornerCurveContinuous;
         chip.tag = (NSInteger)index;
         [chip addTarget:self action:@selector(chipTapped:) forControlEvents:UIControlEventTouchUpInside];
         CGFloat width = ceil([chip.titleLabel.text sizeWithAttributes:@{NSFontAttributeName: chip.titleLabel.font}].width) + 28.0;
@@ -224,7 +226,7 @@ static BOOL YTKACENameHasAny(NSString *name, NSArray<NSString *> *words) {
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
     (void)tableView;
     if (section == YTKACEExperimentSectionStatus) {
-        return YTKACELocalized(@"YouTube's test features. Changes apply after YouTube restarts. Flags YTKACE uses are locked.");
+        return YTKACELocalized(@"YouTube's test features. Changes apply after YouTube restarts. Flags FlexTube uses are locked.");
     }
     return nil;
 }
@@ -237,7 +239,7 @@ static BOOL YTKACENameHasAny(NSString *name, NSArray<NSString *> *words) {
         cell.textLabel.lineBreakMode = NSLineBreakByCharWrapping;
         cell.detailTextLabel.font = [UIFont systemFontOfSize:12.0];
     }
-    cell.backgroundColor = YTKACEInterfaceBackgroundColor(self.traitCollection);
+    cell.backgroundColor = YTKACEGroupedCellBackgroundColor(self.traitCollection);
     cell.textLabel.font = [UIFont systemFontOfSize:14.0];
     cell.textLabel.lineBreakMode = NSLineBreakByCharWrapping;
     cell.textLabel.numberOfLines = 2;
@@ -273,7 +275,7 @@ static BOOL YTKACENameHasAny(NSString *name, NSArray<NSString *> *words) {
     if ([flag[@"missing"] boolValue]) {
         [details addObject:YTKACELocalized(@"Not in this YouTube version")];
     } else if (locked) {
-        [details addObject:YTKACELocalized(@"Used by YTKACE")];
+        [details addObject:YTKACELocalized(@"Used by FlexTube")];
     } else {
         NSNumber *youtube = [self youtubeValueFor:key];
         if (youtube != nil) {
@@ -330,7 +332,7 @@ static BOOL YTKACENameHasAny(NSString *name, NSArray<NSString *> *words) {
     NSDictionary *flag = indexPath.section == YTKACEExperimentSectionChanged
         ? self.changed[(NSUInteger)indexPath.row] : self.shown[(NSUInteger)indexPath.row];
     if ([flag[@"locked"] boolValue]) {
-        YTKACEShowNotice(YTKACELocalized(@"YTKACE uses this flag, so it can't be changed here."));
+        YTKACEShowNotice(YTKACELocalized(@"FlexTube uses this flag, so it can't be changed here."));
         return;
     }
     NSString *key = flag[@"key"];
