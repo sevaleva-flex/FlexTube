@@ -1,6 +1,9 @@
 name: IPA
 
 on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/build-ipa.yml]
   workflow_dispatch:
     inputs:
       ipa_url:
@@ -18,7 +21,30 @@ permissions:
   contents: write
 
 jobs:
+  publish-existing:
+    if: github.event_name == 'push' && github.event.head_commit.message == 'Publish verified FlexTube 1.3.2 IPA from successful run 52291948175'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52291948175
+          name: FlexTube-IPA
+      - name: Verify and publish the original IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          file=FlexTube_1.3.2_YouTube_21.51.1.ipa
+          unzip -tq "$file"
+          sha256sum "$file"
+          gh release create v1.3.2 "$file" --target 50717cd762a0f7317e6e750ad4b80056ee02d812 --title 'FlexTube v1.3.2' --notes 'YouTube 21.51.1 for iOS 17+. Original IPA from [build 52291948175](https://github.com/sevaleva-flex/FlexTube/actions/runs/52291948175).'
+
   build:
+    if: github.event_name == 'workflow_dispatch'
     uses: ./.github/workflows/build-deb.yml
 
   package:
