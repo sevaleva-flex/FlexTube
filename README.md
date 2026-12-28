@@ -35,14 +35,13 @@ Based on [itzzace/ytkace](https://github.com/itzzace/ytkace) under the MIT Licen
 - **Architecture:** arm64
 - **FlexTube:** 1.3.2
 
-YouTube 21.51.1 requires iOS 17, so two IPAs can be built:
+YouTube 21.51.1 requires iOS 17 and newer:
 
 | IPA | YouTube base | iOS |
 | --- | --- | --- |
-| `FlexTube_1.3.2_YouTube_iOS16_21.33.6.ipa` | 21.33.6 | 16.0 and newer |
 | `FlexTube_1.3.2_YouTube_21.51.1.ipa` | 21.51.1 | 17.0 and newer |
 
-Pick the 21.51.1 build unless you are on iOS 16. Either one installs with TrollStore or a developer-certificate sideloader.
+Installs with TrollStore or a developer-certificate sideloader.
 
 ## Install
 
@@ -54,15 +53,13 @@ https://sevaleva-flex.github.io/FlexTube/
 
 Rootless and roothide packages are both built by CI.
 
-**Sideloaded.** Download the IPA for your iOS version from the [latest release](https://github.com/sevaleva-flex/FlexTube/releases/latest) (or GitHub Actions artifacts) and install it with TrollStore, AltStore, SideStore or LiveContainer.
+**Sideloaded.** Download the IPA from the [latest release](https://github.com/sevaleva-flex/FlexTube/releases/latest) (or GitHub Actions artifacts) and install it with TrollStore, AltStore, SideStore or LiveContainer.
 
 **Open in FlexTube.** Sideloaded IPAs include a Safari extension that opens YouTube links in the app. Go to Settings → Apps → Safari → Extensions → Open in FlexTube (Settings → Safari on older iOS versions). Turn it on, set YouTube website access to **Allow**, then reload any open YouTube tabs.
 
 ## Build
 
-Enable GitHub Actions, open the **IPA** workflow and provide a direct link to a decrypted YouTube IPA you are legally allowed to use. The completed workflow provides the injected IPA as an artifact. The **Deb** workflow builds the tweak package.
-
-To build both IPAs in one run, fill in the second URL field as well: the workflow takes an iOS 16 base (21.33.6) and an optional iOS 17+ base (21.51.1), and uploads them as separate artifacts. Leaving the second field empty builds a single IPA.
+Enable GitHub Actions, open the **IPA** workflow and provide a direct link to a decrypted YouTube IPA you are legally allowed to use. The completed workflow provides the injected IPA as an artifact (`FlexTube-IPA`). The **Deb** workflow builds the tweak package.
 
 ## Settings
 

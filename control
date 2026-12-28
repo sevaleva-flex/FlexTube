@@ -1,6 +1,6 @@
 Package: com.sevalevaflex.flextube
 Name: FlexTube
-Version: 1.3.2
+Version: 1.0
 Architecture: iphoneos-arm64
 Description: Personal YouTube enhancement with downloads, SponsorBlock, background playback, and lightweight iOS 18 interface controls
 Maintainer: sevaleva-flex
