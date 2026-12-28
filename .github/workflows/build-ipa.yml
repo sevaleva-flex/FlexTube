@@ -1,6 +1,9 @@
 name: IPA
 
 on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/build-ipa.yml]
   workflow_dispatch:
     inputs:
       ipa_url:
@@ -9,7 +12,7 @@ on:
         default: "https://www.dropbox.com/scl/fi/8l336k7kd33agdblg9nzf/com.google.ios.youtube-21.51.1-eeveedecrypter.ipa?rlkey=283x31j2ti6uf3c9th9l3u018&st=a6omdb67&dl=1"
         type: string
       release_tag:
-        description: Optional GitHub Release tag (e.g. v1.0) to publish the IPA directly
+        description: Release tag override (defaults to v + control version)
         required: false
         default: ""
         type: string
@@ -19,6 +22,7 @@ permissions:
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Publish FlexTube v1.0 and default manual IPA releases to the control version'
     uses: ./.github/workflows/build-deb.yml
 
   package:
@@ -32,14 +36,15 @@ jobs:
           name: FlexTube-deb-rootless
           path: packages
 
-      - uses: levibostian/action-hide-sensitive-inputs@v1
+      - if: github.event_name == 'workflow_dispatch'
+        uses: levibostian/action-hide-sensitive-inputs@v1
 
       - name: Setup
         run: brew install ldid dpkg
 
       - name: YouTube
         env:
-          IPA_URL: ${{ inputs.ipa_url }}
+          IPA_URL: ${{ inputs.ipa_url || 'https://www.dropbox.com/scl/fi/8l336k7kd33agdblg9nzf/com.google.ios.youtube-21.51.1-eeveedecrypter.ipa?rlkey=283x31j2ti6uf3c9th9l3u018&st=a6omdb67&dl=1' }}
           GH_TOKEN: ${{ github.token }}
         run: |
           if [[ "$IPA_URL" == "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/"* ]]; then
@@ -90,7 +95,6 @@ jobs:
           if-no-files-found: error
 
       - name: Publish Release
-        if: ${{ inputs.release_tag != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}
@@ -98,8 +102,9 @@ jobs:
           TWEAK_VERSION: ${{ steps.inject.outputs.tweak_version }}
           YOUTUBE_VERSION: ${{ steps.inject.outputs.youtube_version }}
         run: |
+          RELEASE_TAG="${RELEASE_TAG:-v${TWEAK_VERSION}}"
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" "$IPA_FILE" --clobber
+            gh release upload "$RELEASE_TAG" "$IPA_FILE"
           else
             cat <<EOF > release-notes.md
           ### FlexTube ${RELEASE_TAG}
