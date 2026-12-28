@@ -8,9 +8,14 @@ on:
         required: true
         default: "https://www.dropbox.com/scl/fi/8l336k7kd33agdblg9nzf/com.google.ios.youtube-21.51.1-eeveedecrypter.ipa?rlkey=283x31j2ti6uf3c9th9l3u018&st=a6omdb67&dl=1"
         type: string
+      release_tag:
+        description: Optional GitHub Release tag (e.g. v1.0) to publish the IPA directly
+        required: false
+        default: ""
+        type: string
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -75,9 +80,39 @@ jobs:
           bash Tools/verify-artifacts.sh deb-root/var/jb/Library/MobileSubstrate/DynamicLibraries/FlexTube.dylib "$output"
           unzip -l "$output" | grep -q 'PlugIns/OpenInFlexTube.appex/OpenInFlexTube$'
           echo "ipa=$output" >> "$GITHUB_OUTPUT"
+          echo "tweak_version=$tweak_version" >> "$GITHUB_OUTPUT"
+          echo "youtube_version=$youtube_version" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v7
         with:
           name: FlexTube-IPA
           path: ${{ steps.inject.outputs.ipa }}
           if-no-files-found: error
+
+      - name: Publish Release
+        if: ${{ inputs.release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          IPA_FILE: ${{ steps.inject.outputs.ipa }}
+          TWEAK_VERSION: ${{ steps.inject.outputs.tweak_version }}
+          YOUTUBE_VERSION: ${{ steps.inject.outputs.youtube_version }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$IPA_FILE" --clobber
+          else
+            cat <<EOF > release-notes.md
+          ### FlexTube ${RELEASE_TAG}
+
+          - **FlexTube version:** ${TWEAK_VERSION}
+          - **Base YouTube version:** ${YOUTUBE_VERSION} (iOS 17+)
+          - **Includes:** FlexTube tweak (\`FlexTube.dylib\` + \`FlexTube.bundle\`) and \`Open in FlexTube\` Safari extension
+
+          #### Installation
+          Download \`${IPA_FILE}\` directly from **Assets** below and install with TrollStore, AltStore, SideStore, Feather, Sideloadly, ESign, or LiveContainer.
+          EOF
+            gh release create "$RELEASE_TAG" "$IPA_FILE" \
+              --target "$GITHUB_SHA" \
+              --title "FlexTube ${RELEASE_TAG}" \
+              --notes-file release-notes.md
+          fi
