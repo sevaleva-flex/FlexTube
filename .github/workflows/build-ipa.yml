@@ -55,7 +55,7 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: YTKACE-deb-rootless
+          name: FlexTube-deb-rootless
           path: packages
 
       - uses: levibostian/action-hide-sensitive-inputs@v1
@@ -99,20 +99,20 @@ jobs:
           PY
           )"
           if [ "${{ matrix.target.label }}" = "ios16" ]; then
-            output="YTKACE_${tweak_version}_YouTube_iOS16_${youtube_version}.ipa"
+            output="FlexTube_${tweak_version}_YouTube_iOS16_${youtube_version}.ipa"
           else
-            output="YTKACE_${tweak_version}_YouTube_${youtube_version}.ipa"
+            output="FlexTube_${tweak_version}_YouTube_${youtube_version}.ipa"
           fi
-          # Open in YTKACE Safari extension, off until turned on in Settings.
+          # Open in FlexTube Safari extension, off until turned on in Settings.
           bash Scripts/build-safari-extension.sh safari-extension iphoneos
-          SAFARI_EXTENSION_APPEX=safari-extension/OpenInYTKACE.appex \
-            bash Scripts/sideload-repack.sh YouTube.ipa deb-root/var/jb/Library/MobileSubstrate/DynamicLibraries/YTKACE.dylib "$output"
-          bash Tools/verify-artifacts.sh deb-root/var/jb/Library/MobileSubstrate/DynamicLibraries/YTKACE.dylib "$output"
-          unzip -l "$output" | grep -q 'PlugIns/OpenInYTKACE.appex/OpenInYTKACE$'
+          SAFARI_EXTENSION_APPEX=safari-extension/OpenInFlexTube.appex \
+            bash Scripts/sideload-repack.sh YouTube.ipa deb-root/var/jb/Library/MobileSubstrate/DynamicLibraries/FlexTube.dylib "$output"
+          bash Tools/verify-artifacts.sh deb-root/var/jb/Library/MobileSubstrate/DynamicLibraries/FlexTube.dylib "$output"
+          unzip -l "$output" | grep -q 'PlugIns/OpenInFlexTube.appex/OpenInFlexTube$'
           echo "ipa=$output" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v7
         with:
-          name: YTKACE-IPA-${{ matrix.target.label }}
+          name: FlexTube-IPA-${{ matrix.target.label }}
           path: ${{ steps.inject.outputs.ipa }}
           if-no-files-found: error

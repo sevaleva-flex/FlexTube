@@ -417,7 +417,7 @@ static BOOL YTKACEExtractStoredZip(NSURL *URL, NSURL *destination, NSError **err
         uint32_t signature = YTKACERead32(bytes);
         if (signature == 0x02014b50 || signature == 0x06054b50) break;
         if (signature != 0x04034b50 || fixed.length != 30) {
-            if (error != NULL) *error = YTKACEBackupError(8, @"This is not a YTKACE backup");
+            if (error != NULL) *error = YTKACEBackupError(8, @"This is not a FlexTube backup");
             [input closeFile];
             return NO;
         }
@@ -594,13 +594,13 @@ static void YTKACERestoreDownloads(NSURL *source, NSURL *destination) {
             @try {
                 NSURL *backups = [[NSURL fileURLWithPath:NSTemporaryDirectory()
                                               isDirectory:YES]
-                    URLByAppendingPathComponent:@"YTKACEBackups" isDirectory:YES];
+                    URLByAppendingPathComponent:@"FlexTubeBackups" isDirectory:YES];
                 [manager removeItemAtURL:backups error:nil];
                 [manager createDirectoryAtURL:backups
                   withIntermediateDirectories:YES attributes:nil error:&error];
                 NSDateFormatter *formatter = [NSDateFormatter new];
                 formatter.dateFormat = @"yyyyMMdd-HHmmss";
-                NSString *name = [NSString stringWithFormat:@"YTKACE-%@-%@.zip",
+                NSString *name = [NSString stringWithFormat:@"FlexTube-%@-%@.zip",
                     includeDownloads ? @"Backup" : @"Settings", [formatter stringFromDate:NSDate.date]];
                 URL = error == nil ? [backups URLByAppendingPathComponent:name] : nil;
                 NSArray *entries = error == nil ? YTKACEBackupEntries(includeDownloads, &error) : nil;

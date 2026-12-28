@@ -227,7 +227,7 @@ static NSString *YTKACEErrorHint(void) {
     NSString *fix = YTKACELocalized(@"Playback Fix");
     // TV Streams fixes most refusals; if that's already on, HLS is the next thing to try.
     NSString *option = YTKACEPlaybackFixMode() == 3 ? YTKACELocalized(@"HLS Streams") : YTKACELocalized(@"TV Streams");
-    return [NSString stringWithFormat:YTKACELocalized(@"Try %@ > %@ in YTKACE settings."), fix, option];
+    return [NSString stringWithFormat:YTKACELocalized(@"Try %@ > %@ in FlexTube settings."), fix, option];
 }
 
 @interface YTKACEErrorInfo : NSObject

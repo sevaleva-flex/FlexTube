@@ -85,7 +85,7 @@ static UIImage *YTKACEIconRowImage(NSString *key, BOOL current) {
         CGContextRestoreGState(UIGraphicsGetCurrentContext());
         if (current) {
             CGRect badge = CGRectMake(side - 10.0, side - 8.0, 14.0, 14.0);
-            [UIColor.blackColor setFill];
+            [UIColor.systemBackgroundColor setFill];
             [[UIBezierPath bezierPathWithOvalInRect:CGRectInset(badge, -1.5, -1.5)] fill];
             [YTKACEAccentColor() setFill];
             [[UIBezierPath bezierPathWithOvalInRect:badge] fill];

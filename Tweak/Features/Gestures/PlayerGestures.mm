@@ -101,10 +101,10 @@ static UIScreen *YTKACEScreenForView(UIView *view) {
 }
 
 static void YTKACEStyleGestureIndicator(UIView *indicator, CGFloat alpha, CGFloat radius, CGFloat glassRadius) {
-    indicator.layer.cornerRadius = glassRadius;
-    if (YTKACEApplyGlassBackground(indicator, YES)) return;
-    indicator.backgroundColor = [UIColor colorWithWhite:0.0 alpha:alpha];
-    indicator.layer.cornerRadius = radius;
+    (void)alpha;
+    indicator.layer.cornerRadius = MAX(radius, MIN(glassRadius, 16.0));
+    indicator.layer.cornerCurve = kCACornerCurveContinuous;
+    YTKACEApplyMaterialBackground(indicator, YES);
 }
 
 - (UIView *)indicatorInView:(UIView *)view {

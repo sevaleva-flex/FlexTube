@@ -455,7 +455,7 @@ static void YTKACEStartPlaylistDownload(NSArray<NSDictionary *> *items,
     }
     if (!YTKACEPlaybackTemplateReady()) {
         YTKACEShowNotice(YTKACELocalized(
-            @"Play any video once so YTKACE can prepare downloads, then try again."));
+            @"Play any video once so FlexTube can prepare downloads, then try again."));
         return;
     }
     YTKACEDownloadLog(@"playlist", @"start count=%lu quality=%ld audioOnly=%d",
@@ -915,7 +915,7 @@ static void YTKACEShowVideoListMenu(UIView *source, NSArray<NSDictionary *> *ite
 static void YTKACEShowPlaylistMenu(UIView *source, NSArray<NSDictionary *> *items) {
     if (items.count == 0) {
         YTKACEShowNotice(YTKACELocalized(
-            @"Scroll the playlist once so YTKACE can read it, then try again."));
+            @"Scroll the playlist once so FlexTube can read it, then try again."));
         return;
     }
     const BOOL named = YTKACECurrentPlaylistTitle.length != 0;

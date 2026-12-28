@@ -61,6 +61,8 @@ static IMP YTKACENavigationOriginal(id receiver, SEL selector) {
 
 static void YTKACESetNavigationHidden(UIView *view, BOOL hidden) {
     if (view == nil ||
+        [view.accessibilityLabel hasPrefix:@"FlexTube"] ||
+        [view.accessibilityIdentifier hasPrefix:@"FlexTube"] ||
         [view.accessibilityLabel hasPrefix:@"YTKACE"] ||
         [view.accessibilityIdentifier hasPrefix:@"YTKACE"]) {
         return;

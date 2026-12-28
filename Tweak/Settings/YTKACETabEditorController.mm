@@ -110,18 +110,16 @@ static NSString *YTKACEPlaylistIDFromText(NSString *text) {
 }
 
 - (instancetype)init {
-    return [super initWithStyle:UITableViewStylePlain];
+    return [super initWithStyle:UITableViewStyleInsetGrouped];
 }
 
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = YTKACELocalized(@"Tabs");
+    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
     self.tableView.cellLayoutMarginsFollowReadableWidth = NO;
-    self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
+    self.tableView.separatorStyle = UITableViewCellSeparatorStyleSingleLine;
     self.tableView.rowHeight = 48.0;
-    if (@available(iOS 15.0, *)) {
-        self.tableView.sectionHeaderTopPadding = 0.0;
-    }
     [self loadTabs];
     [self setEditing:YES animated:NO];
     self.tableView.allowsSelectionDuringEditing = YES;
@@ -132,7 +130,7 @@ static NSString *YTKACEPlaylistIDFromText(NSString *text) {
     [self.navigationController setNavigationBarHidden:NO animated:NO];
     YTKACEApplyAppearance(self);
     self.tableView.backgroundColor =
-        YTKACEInterfaceBackgroundColor(self.traitCollection);
+        YTKACEGroupedBackgroundColor(self.traitCollection);
     [self.tableView reloadData];
 }
 
@@ -154,7 +152,7 @@ static NSString *YTKACEPlaylistIDFromText(NSString *text) {
         [self tab:@"shorts" title:YTKACELocalized(@"Shorts") symbol:@"play.rectangle" key:@"YTKACE.Preference.Tabs.Hidden.Shorts"],
         [self tab:@"subscriptions" title:YTKACELocalized(@"Subscriptions") symbol:@"rectangle.stack" key:@"YTKACE.Preference.Tabs.Hidden.Subscriptions"],
         [self tab:@"library" title:YTKACELocalized(@"Library") symbol:@"person.circle" key:@"YTKACE.Preference.Tabs.Hidden.Library"],
-        [self tab:@"ytkace" title:@"YTKACE" symbol:@"arrow.down.circle" key:@"YTKACE.Preference.Tabs.Hidden.YTKACETab"],
+        [self tab:@"ytkace" title:@"FlexTube" symbol:@"arrow.down.circle" key:@"YTKACE.Preference.Tabs.Hidden.YTKACETab"],
         [self tab:@"create" title:YTKACELocalized(@"Create") symbol:@"plus.circle" key:@"YTKACE.Preference.Tabs.Hidden.Create"],
         [self tab:@"music" title:YTKACELocalized(@"Music") symbol:@"music.note" key:@"YTKACE.Preference.Tabs.Hidden.Music"],
         [self tab:@"live" title:YTKACELocalized(@"Live") symbol:@"dot.radiowaves.left.and.right" key:@"YTKACE.Preference.Tabs.Hidden.Live"],
@@ -232,7 +230,7 @@ willDisplayHeaderView:(UIView *)view
     (void)tableView;
     (void)section;
     UITableViewHeaderFooterView *header = (UITableViewHeaderFooterView *)view;
-    header.textLabel.font = [UIFont systemFontOfSize:11.0];
+    header.textLabel.font = [UIFont systemFontOfSize:13.0 weight:UIFontWeightRegular];
     header.textLabel.textColor = UIColor.secondaryLabelColor;
 }
 
@@ -250,8 +248,8 @@ willDisplayHeaderView:(UIView *)view
     cell.editingAccessoryView = nil;
     cell.accessoryType = UITableViewCellAccessoryNone;
     cell.editingAccessoryType = UITableViewCellAccessoryNone;
-    cell.textLabel.font = [UIFont systemFontOfSize:17.0];
-    cell.backgroundColor = YTKACEInterfaceBackgroundColor(self.traitCollection);
+    cell.textLabel.font = [UIFont systemFontOfSize:16.5];
+    cell.backgroundColor = YTKACEGroupedCellBackgroundColor(self.traitCollection);
     cell.textLabel.textColor = UIColor.labelColor;
     cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
     cell.indentationLevel = 0;
@@ -261,24 +259,28 @@ willDisplayHeaderView:(UIView *)view
     if ([row isEqualToString:@"tint"]) {
         cell.textLabel.text = YTKACELocalized(@"Selected Tab Color");
         cell.detailTextLabel.text = YTKACETintTitles()[YTKACETintIndex()];
-        cell.detailTextLabel.textColor = YTKACEAccentColor();
+        cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
+        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+        cell.editingAccessoryType = UITableViewCellAccessoryDisclosureIndicator;
         cell.selectionStyle = UITableViewCellSelectionStyleDefault;
         return cell;
     }
     if ([row isEqualToString:@"frosted"]) {
         cell.textLabel.text = YTKACELocalized(@"Frosted Tab Bar");
         cell.detailTextLabel.text = YTKACEFrostedTitles()[(NSUInteger)YTKACEFrostedTabBarMode()];
-        cell.detailTextLabel.textColor = YTKACEAccentColor();
+        cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
+        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+        cell.editingAccessoryType = UITableViewCellAccessoryDisclosureIndicator;
         cell.selectionStyle = UITableViewCellSelectionStyleDefault;
         return cell;
     }
     if ([row isEqualToString:@"tintColor"]) {
         cell.textLabel.text = YTKACELocalized(@"Color");
-        UIView *dot = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 28.0, 28.0)];
+        UIView *dot = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 24.0, 24.0)];
         dot.backgroundColor = YTKACETintSwatchColor();
-        dot.layer.cornerRadius = 14.0;
-        dot.layer.borderWidth = 2.0;
-        dot.layer.borderColor = UIColor.secondaryLabelColor.CGColor;
+        dot.layer.cornerRadius = 12.0;
+        dot.layer.borderWidth = 0.5;
+        dot.layer.borderColor = UIColor.separatorColor.CGColor;
         cell.accessoryView = dot;
         cell.editingAccessoryView = dot;
         cell.selectionStyle = UITableViewCellSelectionStyleDefault;
@@ -298,7 +300,6 @@ willDisplayHeaderView:(UIView *)view
                                };
         cell.textLabel.text = titles[row];
         UISwitch *toggle = [UISwitch new];
-        toggle.transform = CGAffineTransformMakeScale(0.95, 0.95);
         toggle.onTintColor = YTKACEAccentColor();
         NSString *key = keys[row];
         toggle.on = [YTKACEPreferenceObject(key) boolValue];
@@ -448,7 +449,7 @@ commitEditingStyle:(UITableViewCellEditingStyle)editingStyle
             if (otherHidden) {
                 [tableView setEditing:NO animated:YES];
                 YTKACEShowNotice(YTKACELocalized(
-                    @"Keep the YTKACE or Library tab so settings stay reachable."));
+                    @"Keep the FlexTube or Library tab so settings stay reachable."));
                 return;
             }
         }

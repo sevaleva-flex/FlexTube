@@ -628,8 +628,16 @@ static void YTKACEStoreMode(NSString *field, NSInteger segment, NSInteger mode) 
     UIColor *background = YTKACEInterfaceBackgroundColor(self.traitCollection);
     self.view.backgroundColor = background;
     self.collectionView.backgroundColor = background;
-    self.miniPlayerBar.backgroundColor =
-        YTKACEInterfaceSurfaceColor(self.traitCollection);
+    if (self.miniPlayerBar != nil) {
+        self.miniPlayerBar.layer.cornerRadius = 14.0;
+        self.miniPlayerBar.layer.cornerCurve = kCACornerCurveContinuous;
+        self.miniPlayerBar.layer.shadowColor = UIColor.blackColor.CGColor;
+        self.miniPlayerBar.layer.shadowOpacity = 0.14;
+        self.miniPlayerBar.layer.shadowRadius = 10.0;
+        self.miniPlayerBar.layer.shadowOffset = CGSizeMake(0.0, 3.0);
+        self.miniPlayerBar.layer.masksToBounds = NO;
+        YTKACEApplyMaterialBackground(self.miniPlayerBar, NO);
+    }
     self.miniVideoView.backgroundColor =
         YTKACEInterfaceSurfaceColor(self.traitCollection);
     self.miniTitleLabel.textColor = UIColor.labelColor;
@@ -701,7 +709,7 @@ static void YTKACEStoreMode(NSString *field, NSInteger segment, NSInteger mode) 
     self.controlBar.translatesAutoresizingMaskIntoConstraints = NO;
 
     self.libraryTitleLabel = [UILabel new];
-    self.libraryTitleLabel.text = @"YTKACE";
+    self.libraryTitleLabel.text = @"FlexTube";
     self.libraryTitleLabel.font = [UIFont systemFontOfSize:22.0
                                                     weight:UIFontWeightBold];
     self.libraryTitleLabel.translatesAutoresizingMaskIntoConstraints = NO;

@@ -657,7 +657,7 @@ void YTKACESaveVideoToPhotosFile(NSURL *url,
     }
     __weak YTKACEDownloadCoordinator *weakSelf = self;
     NSArray *actions = @[
-        [self sheetAction:YTKACELocalized(@"YTKACE Library") icon:@"arrow.down.circle"
+        [self sheetAction:YTKACELocalized(@"FlexTube Library") icon:@"arrow.down.circle"
             secondary:nil handler:^{
                 weakSelf.pendingSavesToPhotos = NO;
                 weakSelf.pendingSharesFile = NO;
@@ -693,7 +693,7 @@ void YTKACESaveVideoToPhotosFile(NSURL *url,
     }
     __weak YTKACEDownloadCoordinator *weakSelf = self;
     NSArray *actions = @[
-        [self sheetAction:YTKACELocalized(@"YTKACE Library")
+        [self sheetAction:YTKACELocalized(@"FlexTube Library")
             icon:@"arrow.down.circle" secondary:nil handler:^{
                 weakSelf.pendingSavesToPhotos = NO;
                 weakSelf.pendingSharesFile = NO;
@@ -771,7 +771,7 @@ void YTKACESaveVideoToPhotosFile(NSURL *url,
         self.playerResponse = currentResponse;
     }
     if (self.playerResponse == nil) {
-        [self showAlertWithTitle:@"YTKACE" message:YTKACELocalized(@"No active video was found.")];
+        [self showAlertWithTitle:@"FlexTube" message:YTKACELocalized(@"No active video was found.")];
         return;
     }
     // With the HLS swap the player's response has no formats; fetch the
@@ -1114,7 +1114,7 @@ void YTKACESaveVideoToPhotosFile(NSURL *url,
 - (void)presentShortsDownloadMenuFromView:(UIView *)sourceView
                                   response:(id)response {
     if (!YTKACEDownloadsEnabled() || response == nil) {
-        [self showAlertWithTitle:@"YTKACE" message:YTKACELocalized(@"No active Short was found.")];
+        [self showAlertWithTitle:@"FlexTube" message:YTKACELocalized(@"No active Short was found.")];
         return;
     }
     self.playerResponse = response;
@@ -1848,7 +1848,7 @@ static NSInteger YTKACEAudioKbps(YTKACEStreamOption *option) {
         return;
     }
     NSMutableArray *actions = [NSMutableArray array];
-    [actions addObject:[self sheetAction:YTKACELocalized(@"YTKACE Library")
+    [actions addObject:[self sheetAction:YTKACELocalized(@"FlexTube Library")
         icon:@"arrow.down.circle" secondary:nil
         handler:^{ handler(NO, NO); }]];
     [actions addObject:[self sheetAction:YTKACELocalized(@"Photos")
@@ -2390,11 +2390,11 @@ static NSInteger YTKACEAudioKbps(YTKACEStreamOption *option) {
                 if (error.code == 3302 &&
                     [error.domain isEqualToString:PHPhotosErrorDomain]) {
                     YTKACEShowNotice(YTKACELocalized(
-                        @"Photos cannot import this format. Kept in the YTKACE "
+                        @"Photos cannot import this format. Kept in the FlexTube "
                         @"library instead."));
                 } else if (error != nil) {
                     YTKACEShowNotice(YTKACELocalized(
-                        @"Could not add to Photos. Kept in the YTKACE library "
+                        @"Could not add to Photos. Kept in the FlexTube library "
                         @"instead."));
                 }
             }

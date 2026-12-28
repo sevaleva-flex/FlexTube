@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Builds the Open in YTKACE Safari extension.
+# Builds the Open in FlexTube Safari extension.
 # usage: build-safari-extension.sh out_dir [iphoneos|iphonesimulator]
 if [[ $# -lt 1 || $# -gt 2 ]]; then
   echo "usage: build-safari-extension.sh out_dir [iphoneos|iphonesimulator]" >&2
@@ -12,7 +12,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC="$ROOT/SafariExtension"
 SDK="${2:-iphoneos}"
 mkdir -p "$1"
-OUT="$(cd "$1" && pwd)/OpenInYTKACE.appex"
+OUT="$(cd "$1" && pwd)/OpenInFlexTube.appex"
 
 case "$SDK" in
   iphoneos) TARGET="arm64-apple-ios15.0"; PLATFORM="iPhoneOS" ;;
@@ -29,6 +29,6 @@ plutil -replace CFBundleSupportedPlatforms -json "[\"$PLATFORM\"]" "$OUT/Info.pl
 xcrun -sdk "$SDK" clang -target "$TARGET" -isysroot "$(xcrun -sdk "$SDK" --show-sdk-path)" \
   -fobjc-arc -fapplication-extension -Os \
   -e _NSExtensionMain -framework Foundation \
-  -o "$OUT/OpenInYTKACE" "$SRC/SafariWebExtensionHandler.m"
+  -o "$OUT/OpenInFlexTube" "$SRC/SafariWebExtensionHandler.m"
 
 echo "$OUT"

@@ -184,12 +184,10 @@ static void YTKACELoadQueueInfo(NSURL *URL, void (^completion)(NSDictionary *inf
 - (void)applyTheme {
     self.view.backgroundColor =
         YTKACEInterfaceBackgroundColor(self.traitCollection);
-    self.queuePanel.backgroundColor =
-        YTKACEInterfaceSurfaceColor(self.traitCollection);
+    self.queuePanel.backgroundColor = UIColor.clearColor;
     self.miniArtwork.backgroundColor =
         YTKACEInterfaceBackgroundColor(self.traitCollection);
-    self.optionsCard.backgroundColor =
-        YTKACEInterfaceSurfaceColor(self.traitCollection);
+    self.optionsCard.backgroundColor = UIColor.clearColor;
     self.artworkView.backgroundColor =
         YTKACEInterfaceSurfaceColor(self.traitCollection);
     self.titleLabel.textColor = UIColor.labelColor;
@@ -398,20 +396,34 @@ static void YTKACELoadQueueInfo(NSURL *URL, void (^completion)(NSDictionary *inf
 
 - (void)buildQueue {
     self.queuePanel = [UIView new];
-    self.queuePanel.layer.cornerRadius = 16.0;
+    self.queuePanel.layer.cornerRadius = 20.0;
+    self.queuePanel.layer.cornerCurve = kCACornerCurveContinuous;
     self.queuePanel.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner;
     self.queuePanel.layer.shadowColor = UIColor.blackColor.CGColor;
-    self.queuePanel.layer.shadowOpacity = 0.16;
-    self.queuePanel.layer.shadowRadius = 14.0;
+    self.queuePanel.layer.shadowOpacity = 0.14;
+    self.queuePanel.layer.shadowRadius = 12.0;
     self.queuePanel.layer.shadowOffset = CGSizeMake(0.0, -2.0);
     self.queuePanel.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:self.queuePanel];
 
     UIView *content = [UIView new];
     content.clipsToBounds = YES;
-    content.layer.cornerRadius = 16.0;
+    content.layer.cornerRadius = 20.0;
+    content.layer.cornerCurve = kCACornerCurveContinuous;
     content.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner;
+    content.layer.borderWidth = 0.5;
+    content.layer.borderColor = UIColor.separatorColor.CGColor;
     content.translatesAutoresizingMaskIntoConstraints = NO;
+    UIVisualEffectView *queueBlur = [[UIVisualEffectView alloc]
+        initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterial]];
+    queueBlur.translatesAutoresizingMaskIntoConstraints = NO;
+    [content addSubview:queueBlur];
+    [NSLayoutConstraint activateConstraints:@[
+        [queueBlur.topAnchor constraintEqualToAnchor:content.topAnchor],
+        [queueBlur.bottomAnchor constraintEqualToAnchor:content.bottomAnchor],
+        [queueBlur.leadingAnchor constraintEqualToAnchor:content.leadingAnchor],
+        [queueBlur.trailingAnchor constraintEqualToAnchor:content.trailingAnchor]
+    ]];
     [self.queuePanel addSubview:content];
 
     self.queueHeader = [UIView new];
@@ -593,7 +605,7 @@ static void YTKACELoadQueueInfo(NSURL *URL, void (^completion)(NSDictionary *inf
 
 - (void)buildOptions {
     self.optionsView = [UIView new];
-    self.optionsView.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.58];
+    self.optionsView.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.42];
     self.optionsView.hidden = YES;
     self.optionsView.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:self.optionsView];
@@ -603,15 +615,22 @@ static void YTKACELoadQueueInfo(NSURL *URL, void (^completion)(NSDictionary *inf
     [self.optionsView addGestureRecognizer:tap];
 
     self.optionsCard = [UIView new];
-    self.optionsCard.backgroundColor =
-        YTKACEInterfaceSurfaceColor(self.traitCollection);
-    self.optionsCard.layer.cornerRadius = 12.0;
+    self.optionsCard.backgroundColor = UIColor.clearColor;
+    self.optionsCard.layer.cornerRadius = 20.0;
+    self.optionsCard.layer.cornerCurve = kCACornerCurveContinuous;
+    self.optionsCard.layer.borderWidth = 0.5;
+    self.optionsCard.layer.borderColor = UIColor.separatorColor.CGColor;
+    self.optionsCard.clipsToBounds = YES;
     self.optionsCard.translatesAutoresizingMaskIntoConstraints = NO;
+    UIVisualEffectView *optionsBlur = [[UIVisualEffectView alloc]
+        initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterial]];
+    optionsBlur.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.optionsCard addSubview:optionsBlur];
     [self.optionsView addSubview:self.optionsCard];
-    UILabel *handle = [UILabel new];
-    handle.text = YTKACELocalized(@"━");
-    handle.textColor = UIColor.tertiaryLabelColor;
-    handle.textAlignment = NSTextAlignmentCenter;
+
+    UIView *handle = [UIView new];
+    handle.backgroundColor = UIColor.tertiaryLabelColor;
+    handle.layer.cornerRadius = 2.5;
     handle.translatesAutoresizingMaskIntoConstraints = NO;
     [self.optionsCard addSubview:handle];
     UIStackView *rows = [UIStackView new];
@@ -641,17 +660,22 @@ static void YTKACELoadQueueInfo(NSURL *URL, void (^completion)(NSDictionary *inf
         [self.optionsView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.optionsView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         [self.optionsView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
-        [self.optionsCard.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:7.0],
-        [self.optionsCard.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-7.0],
-        [self.optionsCard.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-7.0],
+        [optionsBlur.topAnchor constraintEqualToAnchor:self.optionsCard.topAnchor],
+        [optionsBlur.bottomAnchor constraintEqualToAnchor:self.optionsCard.bottomAnchor],
+        [optionsBlur.leadingAnchor constraintEqualToAnchor:self.optionsCard.leadingAnchor],
+        [optionsBlur.trailingAnchor constraintEqualToAnchor:self.optionsCard.trailingAnchor],
+        [self.optionsCard.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:10.0],
+        [self.optionsCard.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-10.0],
+        [self.optionsCard.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-10.0],
         [self.optionsCard.heightAnchor constraintEqualToConstant:286.0],
-        [handle.topAnchor constraintEqualToAnchor:self.optionsCard.topAnchor constant:2.0],
+        [handle.topAnchor constraintEqualToAnchor:self.optionsCard.topAnchor constant:8.0],
         [handle.centerXAnchor constraintEqualToAnchor:self.optionsCard.centerXAnchor],
-        [handle.heightAnchor constraintEqualToConstant:20.0],
-        [rows.topAnchor constraintEqualToAnchor:handle.bottomAnchor],
+        [handle.widthAnchor constraintEqualToConstant:36.0],
+        [handle.heightAnchor constraintEqualToConstant:5.0],
+        [rows.topAnchor constraintEqualToAnchor:handle.bottomAnchor constant:8.0],
         [rows.leadingAnchor constraintEqualToAnchor:self.optionsCard.leadingAnchor],
         [rows.trailingAnchor constraintEqualToAnchor:self.optionsCard.trailingAnchor],
-        [rows.bottomAnchor constraintEqualToAnchor:self.optionsCard.bottomAnchor constant:-5.0]
+        [rows.bottomAnchor constraintEqualToAnchor:self.optionsCard.bottomAnchor constant:-6.0]
     ]];
 }
 

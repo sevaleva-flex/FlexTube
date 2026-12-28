@@ -24,6 +24,7 @@
 #import <objc/message.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <math.h>
+#import <stdlib.h>
 
 typedef UIViewController * _Nonnull (^YTKACEControllerBuilder)(void);
 typedef void (^YTKACEAction)(UIViewController *controller);
@@ -362,13 +363,13 @@ static NSString *const YTKACELastBackupSizeKey = @"YTKACE.Backup.LastSize";
 
 static UIColor *YTKACESettingsBackground(void) {
     return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
-        return YTKACEInterfaceBackgroundColor(traits);
+        return YTKACEGroupedBackgroundColor(traits);
     }];
 }
 
 static UIColor *YTKACESettingsCellBackground(void) {
     return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
-        return YTKACEInterfaceBackgroundColor(traits);
+        return YTKACEGroupedCellBackgroundColor(traits);
     }];
 }
 
@@ -399,41 +400,88 @@ BOOL YTKACEPreferenceNeedsRestart(NSString *key) {
     ] containsObject:key];
 }
 
+@interface YTKACERestartActionTarget : NSObject
+- (void)restartNow;
+@end
+
+@implementation YTKACERestartActionTarget
+- (void)restartNow {
+    [NSUserDefaults.standardUserDefaults synchronize];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.1 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        exit(0);
+    });
+}
+@end
+
+static const void *YTKACERestartTargetAssociation = &YTKACERestartTargetAssociation;
+
 void YTKACEShowRestartNotice(UIViewController *controller) {
     UIView *host = controller.navigationController.view ?: controller.view;
     UIView *old = [host viewWithTag:0x594B524E];
     [old removeFromSuperview];
     UIView *notice = [UIView new];
     notice.tag = 0x594B524E;
-    notice.backgroundColor = [UIColor colorWithWhite:0.72 alpha:0.96];
-    notice.layer.cornerRadius = 8.0;
-    notice.layer.masksToBounds = YES;
+    notice.layer.cornerRadius = 14.0;
+    notice.layer.cornerCurve = kCACornerCurveContinuous;
+    notice.layer.shadowColor = UIColor.blackColor.CGColor;
+    notice.layer.shadowOpacity = 0.14;
+    notice.layer.shadowRadius = 10.0;
+    notice.layer.shadowOffset = CGSizeMake(0.0, 4.0);
     notice.translatesAutoresizingMaskIntoConstraints = NO;
+
     UILabel *label = [UILabel new];
     label.text = YTKACELocalized(@"Your changes take effect once YouTube restarts.");
     label.textColor = UIColor.labelColor;
-    label.font = [UIFont systemFontOfSize:13.0];
+    label.font = [UIFont systemFontOfSize:13.0 weight:UIFontWeightMedium];
     label.numberOfLines = 2;
     label.translatesAutoresizingMaskIntoConstraints = NO;
+
+    UIButton *restart = [UIButton buttonWithType:UIButtonTypeSystem];
+    [restart setTitle:YTKACELocalized(@"Restart") forState:UIControlStateNormal];
+    [restart setTitleColor:YTKACEAccentColor() forState:UIControlStateNormal];
+    restart.titleLabel.font = [UIFont systemFontOfSize:13.5 weight:UIFontWeightSemibold];
+    restart.translatesAutoresizingMaskIntoConstraints = NO;
+    [restart setContentHuggingPriority:UILayoutPriorityRequired
+                               forAxis:UILayoutConstraintAxisHorizontal];
+    [restart setContentCompressionResistancePriority:UILayoutPriorityRequired
+                                             forAxis:UILayoutConstraintAxisHorizontal];
+    YTKACERestartActionTarget *target = [YTKACERestartActionTarget new];
+    objc_setAssociatedObject(restart, YTKACERestartTargetAssociation, target,
+                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    [restart addTarget:target action:@selector(restartNow)
+      forControlEvents:UIControlEventTouchUpInside];
+
     [notice addSubview:label];
-    if (YTKACEApplyGlassBackground(notice, NO)) notice.layer.cornerRadius = 16.0;
+    [notice addSubview:restart];
+    YTKACEApplyMaterialBackground(notice, NO);
     [host addSubview:notice];
     UILayoutGuide *safe = host.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[
-        [notice.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:8.0],
-        [notice.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-8.0],
-        [notice.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-8.0],
-        [notice.heightAnchor constraintEqualToConstant:48.0],
+        [notice.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:16.0],
+        [notice.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-16.0],
+        [notice.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-12.0],
+        [notice.heightAnchor constraintGreaterThanOrEqualToConstant:48.0],
         [label.leadingAnchor constraintEqualToAnchor:notice.leadingAnchor constant:14.0],
-        [label.trailingAnchor constraintEqualToAnchor:notice.trailingAnchor constant:-14.0],
-        [label.centerYAnchor constraintEqualToAnchor:notice.centerYAnchor]
+        [label.trailingAnchor constraintEqualToAnchor:restart.leadingAnchor constant:-10.0],
+        [label.topAnchor constraintEqualToAnchor:notice.topAnchor constant:10.0],
+        [label.bottomAnchor constraintEqualToAnchor:notice.bottomAnchor constant:-10.0],
+        [restart.trailingAnchor constraintEqualToAnchor:notice.trailingAnchor constant:-14.0],
+        [restart.centerYAnchor constraintEqualToAnchor:notice.centerYAnchor]
     ]];
     notice.alpha = 0.0;
-    [UIView animateWithDuration:0.2 animations:^{ notice.alpha = 1.0; }];
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3.5 * NSEC_PER_SEC)),
+    notice.transform = CGAffineTransformMakeTranslation(0.0, 8.0);
+    [UIView animateWithDuration:0.26 delay:0.0 usingSpringWithDamping:0.88
+          initialSpringVelocity:0.0 options:UIViewAnimationOptionAllowUserInteraction animations:^{
+        notice.alpha = 1.0;
+        notice.transform = CGAffineTransformIdentity;
+    } completion:nil];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(4.5 * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
-        [UIView animateWithDuration:0.2 animations:^{ notice.alpha = 0.0; }
-                         completion:^(__unused BOOL finished) { [notice removeFromSuperview]; }];
+        [UIView animateWithDuration:0.2 animations:^{
+            notice.alpha = 0.0;
+            notice.transform = CGAffineTransformMakeTranslation(0.0, 4.0);
+        } completion:^(__unused BOOL finished) { [notice removeFromSuperview]; }];
     });
 }
 
@@ -559,9 +607,10 @@ NSString *YTKACEPickerSummary(NSString *key,
                         titles:(NSArray<NSString *> *)titles
                         values:(NSArray *)values
                   defaultIndex:(NSUInteger)defaultIndex {
-    self = [super initWithStyle:UITableViewStylePlain];
+    self = [super initWithStyle:UITableViewStyleInsetGrouped];
     if (self != nil) {
         self.title = title;
+        self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
         _preferenceKey = [key copy];
         _titles = [titles copy];
         _values = [values copy];
@@ -600,9 +649,10 @@ NSString *YTKACEPickerSummary(NSString *key,
         selectedIndex = MIN(_defaultIndex, _values.count - 1);
     }
     cell.textLabel.text = _titles[(NSUInteger)indexPath.row];
-    cell.textLabel.font = [UIFont systemFontOfSize:17.0];
+    cell.textLabel.font = [UIFont systemFontOfSize:16.5];
     cell.textLabel.textColor = UIColor.labelColor;
     cell.backgroundColor = YTKACESettingsCellBackground();
+    cell.tintColor = YTKACEAccentColor();
     cell.accessoryType = (NSUInteger)indexPath.row == selectedIndex
         ? UITableViewCellAccessoryCheckmark
         : UITableViewCellAccessoryNone;
@@ -666,9 +716,10 @@ static BOOL YTKACESettingsPageIsClear(UIViewController *controller) {
 - (instancetype)initWithTitle:(NSString *)title
                       sections:(NSArray<NSArray<NSDictionary *> *> *)sections
                 sectionTitles:(NSArray<NSString *> *)sectionTitles {
-    self = [super initWithStyle:UITableViewStylePlain];
+    self = [super initWithStyle:UITableViewStyleInsetGrouped];
     if (self != nil) {
         self.title = title;
+        self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
         _allSections = [sections copy];
         _sections = YTKACEVisibleSections(_allSections);
         _sectionTitles = [sectionTitles copy];
@@ -690,11 +741,8 @@ static BOOL YTKACESettingsPageIsClear(UIViewController *controller) {
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(visibleRowsChanged:)
                                                name:YTKACEPreferencesDidChangeNotification object:nil];
     self.tableView.cellLayoutMarginsFollowReadableWidth = NO;
-    self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
-    self.tableView.rowHeight = 50.0;
-    if (@available(iOS 15.0, *)) {
-        self.tableView.sectionHeaderTopPadding = 0.0;
-    }
+    self.tableView.separatorStyle = UITableViewCellSeparatorStyleSingleLine;
+    self.tableView.rowHeight = 46.0;
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -862,9 +910,9 @@ static BOOL YTKACESettingsPageIsClear(UIViewController *controller) {
         return [item[@"stacked"] boolValue] ? 78.0 : 58.0;
     }
     if ([type isEqualToString:@"segmented"] && [item[@"stacked"] boolValue]) {
-        return 74.0;
+        return 76.0;
     }
-    return [item[@"subtitle"] length] == 0 ? 40.0 : 56.0;
+    return [item[@"subtitle"] length] == 0 ? 46.0 : 60.0;
 }
 
 - (void)tableView:(UITableView *)tableView
@@ -874,7 +922,7 @@ willDisplayHeaderView:(UIView *)view
     (void)section;
     if ([view isKindOfClass:UITableViewHeaderFooterView.class]) {
         UITableViewHeaderFooterView *header = (UITableViewHeaderFooterView *)view;
-        header.textLabel.font = [UIFont systemFontOfSize:11.0 weight:UIFontWeightRegular];
+        header.textLabel.font = [UIFont systemFontOfSize:13.0 weight:UIFontWeightRegular];
         header.textLabel.textColor = UIColor.secondaryLabelColor;
     }
 }
@@ -889,7 +937,7 @@ willDisplayHeaderView:(UIView *)view
             cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"YTKACELayout"];
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
         }
-        cell.backgroundColor = YTKACESettingsCellBackground();
+        cell.backgroundColor = UIColor.clearColor;
         YTKACEButtonLayoutView *view = [self layoutView];
         view.frame = cell.contentView.bounds;
         view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
@@ -902,7 +950,7 @@ willDisplayHeaderView:(UIView *)view
             cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"YTKACEActionLayout"];
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
         }
-        cell.backgroundColor = YTKACESettingsCellBackground();
+        cell.backgroundColor = UIColor.clearColor;
         YTKACEActionBarLayoutView *view = [self actionLayoutView];
         view.frame = cell.contentView.bounds;
         view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
@@ -931,8 +979,8 @@ willDisplayHeaderView:(UIView *)view
 
     cell.textLabel.text = item[@"title"];
     cell.detailTextLabel.text = item[@"subtitle"];
-    cell.textLabel.font = [UIFont systemFontOfSize:17.0];
-    cell.detailTextLabel.font = [UIFont systemFontOfSize:12.0];
+    cell.textLabel.font = [UIFont systemFontOfSize:16.5];
+    cell.detailTextLabel.font = [UIFont systemFontOfSize:12.5];
     cell.textLabel.numberOfLines = 1;
     cell.detailTextLabel.numberOfLines = 2;
     cell.textLabel.textColor = UIColor.labelColor;
@@ -945,7 +993,6 @@ willDisplayHeaderView:(UIView *)view
 
     if ([type isEqualToString:@"toggle"]) {
         UISwitch *toggle = [UISwitch new];
-        toggle.transform = CGAffineTransformMakeScale(0.95, 0.95);
         toggle.onTintColor = YTKACEAccentColor();
         id stored = YTKACEPreferenceObject(item[@"key"]);
         toggle.on = [stored respondsToSelector:@selector(boolValue)] && [stored boolValue];
@@ -1119,23 +1166,24 @@ willDisplayHeaderView:(UIView *)view
         );
         if ([item[@"subtitle"] length] == 0) {
             cell.detailTextLabel.text = summary;
-            cell.detailTextLabel.textColor = YTKACEAccentColor();
+            cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
+            cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
         } else {
             UILabel *value = [UILabel new];
             value.text = summary;
             value.font = [UIFont systemFontOfSize:15.0];
-            value.textColor = YTKACEAccentColor();
+            value.textColor = UIColor.secondaryLabelColor;
             value.textAlignment = NSTextAlignmentRight;
             [value sizeToFit];
             cell.accessoryView = value;
+            cell.accessoryType = UITableViewCellAccessoryNone;
         }
-        cell.accessoryType = UITableViewCellAccessoryNone;
     } else if ([type isEqualToString:@"input"]) {
         id stored = YTKACEPreferenceObject(item[@"key"]);
         UILabel *value = [UILabel new];
         value.text = [stored isKindOfClass:NSString.class] && [stored length] != 0 ? stored : item[@"placeholder"];
         value.font = [UIFont systemFontOfSize:15.0];
-        value.textColor = YTKACEAccentColor();
+        value.textColor = UIColor.secondaryLabelColor;
         value.textAlignment = NSTextAlignmentRight;
         [value sizeToFit];
         if (CGRectGetWidth(value.frame) > 160.0) value.frame = CGRectMake(0.0, 0.0, 160.0, CGRectGetHeight(value.frame));
@@ -1146,11 +1194,11 @@ willDisplayHeaderView:(UIView *)view
         NSString *stored = YTKACEPreferenceObject(item[@"key"]);
         UIColor *color = YTKACEColorFromHex(
             [stored isKindOfClass:NSString.class] ? stored : item[@"fallback"]);
-        UIView *dot = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 28.0, 28.0)];
+        UIView *dot = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 24.0, 24.0)];
         dot.backgroundColor = color;
-        dot.layer.cornerRadius = 14.0;
-        dot.layer.borderWidth = 2.0;
-        dot.layer.borderColor = UIColor.secondaryLabelColor.CGColor;
+        dot.layer.cornerRadius = 12.0;
+        dot.layer.borderWidth = 0.5;
+        dot.layer.borderColor = UIColor.separatorColor.CGColor;
         cell.accessoryView = dot;
     } else if ([type isEqualToString:@"info"]) {
         YTKACEInfoProvider provider = item[@"provider"];
@@ -1443,10 +1491,14 @@ didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
     overlay.alpha = 0.0;
 
     UIView *card = [UIView new];
-    card.backgroundColor = YTKACEInterfaceSurfaceColor(self.traitCollection);
-    card.layer.cornerRadius = 12.0;
-    card.layer.masksToBounds = YES;
+    card.layer.cornerRadius = 16.0;
+    card.layer.cornerCurve = kCACornerCurveContinuous;
+    card.layer.shadowColor = UIColor.blackColor.CGColor;
+    card.layer.shadowOpacity = 0.14;
+    card.layer.shadowRadius = 12.0;
+    card.layer.shadowOffset = CGSizeMake(0.0, 4.0);
     card.translatesAutoresizingMaskIntoConstraints = NO;
+    YTKACEApplyMaterialBackground(card, NO);
 
     UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc]
         initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
@@ -1674,7 +1726,7 @@ void YTKACEStartupDestinations(NSArray<NSString *> * _Nullable * _Nullable outTi
         @[@"subscriptions", YTKACELocalized(@"Subscriptions"), @"YTKACE.Preference.Tabs.Hidden.Subscriptions"],
         @[@"shorts", YTKACELocalized(@"Shorts"), @"YTKACE.Preference.Tabs.Hidden.Shorts"],
         @[@"library", YTKACELocalized(@"You"), @"YTKACE.Preference.Tabs.Hidden.Library"],
-        @[@"ytkace", @"YTKACE", @"YTKACE.Preference.Tabs.Hidden.YTKACETab"],
+        @[@"ytkace", @"FlexTube", @"YTKACE.Preference.Tabs.Hidden.YTKACETab"],
         @[@"create", YTKACELocalized(@"Create"), @"YTKACE.Preference.Tabs.Hidden.Create"],
         @[@"music", YTKACELocalized(@"Music"), @"YTKACE.Preference.Tabs.Hidden.Music"],
         @[@"live", YTKACELocalized(@"Live"), @"YTKACE.Preference.Tabs.Hidden.Live"],
@@ -2354,7 +2406,7 @@ static NSDictionary *YTKACEFeedDefinition(void) {
             YTKACEToggle(@"Remove Play Last in Queue", @"YTKACE.Preference.Menu.PlayLastHidden", @"", @""),
             YTKACEToggle(@"Remove Save to Watch Later", @"YTKACE.Preference.Menu.WatchLaterHidden", @"", @""),
             YTKACEToggle(@"Remove Save to Playlist", @"YTKACE.Preference.Menu.SaveHidden", @"", @""),
-            YTKACEToggleDetail(@"Remove Download", @"Also removes YTKACE's download from this menu.",
+            YTKACEToggleDetail(@"Remove Download", @"Also removes FlexTube's download from this menu.",
                                @"YTKACE.Preference.Menu.DownloadHidden"),
             YTKACEToggle(@"Remove Share", @"YTKACE.Preference.Menu.ShareHidden", @"", @""),
             YTKACEToggle(@"Remove Not Interested", @"YTKACE.Preference.Menu.NotInterestedHidden", @"", @""),
@@ -2373,7 +2425,7 @@ static NSDictionary *YTKACEFeedDefinition(void) {
                                @"Adds Report AI Channel to the ⋯ menu of videos.",
                                @"YTKACE.Preference.Feed.AIChannelReporting"),
             YTKACEWithFooter(YTKACEInput(@"Report Name", @"Sent with your reports to AiSList.",
-                                         @"YTKACE.Preference.Feed.AIReportName", @"YTKACE"),
+                                         @"YTKACE.Preference.Feed.AIReportName", @"FlexTube"),
                              @"List from aisloplist.com, updates automatically.")
         ]
     ], @[YTKACELocalized(@"HOME"), YTKACELocalized(@"FEED"), YTKACELocalized(@"VIDEO MENU"),
@@ -2509,15 +2561,15 @@ static NSDictionary *YTKACETopBarDefinition(void) {
 static NSDictionary *YTKACEGlassOptionsDefinition(void) {
     return YTKACEPageDefinition(@"glass", @"Liquid Glass", @[
         @[
-            YTKACEPickerDetail(@"Tab Bar", @"YTKACE is our own glass bar. YouTube Glass is YouTube's built-in one.",
+            YTKACEPickerDetail(@"Tab Bar", @"FlexTube is our own glass bar. YouTube Glass is YouTube's built-in one.",
                                @"YTKACE.Preference.Tabs.GlassMode",
-                               @[@"Default", @"YTKACE", @"YTKACE Compact", @"YouTube Glass", @"Off"],
+                               @[@"Default", @"FlexTube", @"FlexTube Compact", @"YouTube Glass", @"Off"],
                                @[@0, @1, @4, @2, @3],
-                               YTKACETabBarOwnGlass() ? 1 : 0),
+                               YTKACETabBarOwnGlass() ? 1 : 4),
             YTKACEPicker(@"Top Bar Buttons", @"YTKACE.Preference.Glass.TopBar",
                          @[@"Off", @"Grouped", @"Individual"], @[@0, @1, @2], 0, @"", @""),
             YTKACEToggle(@"Menus and Sheets", @"YTKACE.Preference.Glass.Menus", @"", @""),
-            YTKACEToggle(@"YTKACE Toasts and Popups", @"YTKACE.Preference.Glass.Notices", @"", @""),
+            YTKACEToggle(@"FlexTube Toasts and Popups", @"YTKACE.Preference.Glass.Notices", @"", @""),
             YTKACEToggle(@"Player Buttons", @"YTKACE.Preference.Glass.Player", @"", @"")
         ],
         @[
@@ -2540,7 +2592,7 @@ static NSDictionary *YTKACEGeneralDefinition(void) {
     return YTKACEPageDefinition(@"general", @"General", @[
         @[
             YTKACEPickerDetail(@"Language",
-                @"Language for YTKACE menus. System follows your iPhone.",
+                @"Language for FlexTube menus. System follows your iPhone.",
                 YTKACELanguageKey, languageTitles, YTKACEAvailableLanguages(), 0)
         ],
         [@[
@@ -2572,7 +2624,7 @@ static NSDictionary *YTKACEGeneralDefinition(void) {
                                @"YTKACE.Preference.App.RTLDisabled"),
             YTKACEToggleDetail(@"Block Drag and Drop", @"Stop thumbnails and text from being dragged.",
                                @"YTKACE.Preference.App.DragDropDisabled"),
-            YTKACEToggleDetail(@"Turn Off Haptics", @"Stops vibration feedback in YouTube, including YTKACE's own.",
+            YTKACEToggleDetail(@"Turn Off Haptics", @"Stops vibration feedback in YouTube, including FlexTube's own.",
                                @"YTKACE.Preference.App.HapticsDisabled"),
             YTKACEToggleDetail(@"120 Hz", @"Smoother scrolling on ProMotion screens.",
                                @"YTKACE.Preference.App.ProMotion")
@@ -2613,7 +2665,7 @@ static NSDictionary *YTKACEGeneralDefinition(void) {
                 @"YTKACE.Preference.App.HUDAlertsHidden"),
             YTKACEToggleDetail(@"Skip Age Gate", @"Skip the age check screen. Some videos may still be blocked.",
                                @"YTKACE.Preference.Content.AgeGateBypass"),
-            YTKACEToggleDetail(@"Update Alerts", @"Checks GitHub once a day for a new YTKACE version.",
+            YTKACEToggleDetail(@"Update Alerts", @"Checks GitHub once a day for a new FlexTube version.",
                                @"YTKACE.Preference.App.UpdateAlerts")
         ]
     ], @[YTKACELocalized(@"LANGUAGE"), YTKACELocalized(@"APPEARANCE"), YTKACELocalized(@"SHARING & EXTRAS"),
@@ -2674,7 +2726,7 @@ static NSDictionary *YTKACEBackupDefinition(void) {
     return YTKACEPageDefinition(@"backup", @"Backup", @[
         @[
             YTKACEActionDetail(@"Back Up", @"Save settings and media to a ZIP file.", backup),
-            YTKACEActionDetail(@"Restore", @"Open a YTKACE backup from Files.", restore)
+            YTKACEActionDetail(@"Restore", @"Open a FlexTube backup from Files.", restore)
         ],
         @[
             YTKACEInfo(@"Last Backup", last),
@@ -2725,11 +2777,11 @@ static NSDictionary *YTKACEDownloadsDefinition(void) {
                          @"YTKACE.Preference.Downloads.PlaylistEnabled", @"", @""),
             YTKACEPicker(@"Save Videos To",
                          @"YTKACE.Preference.Downloads.SaveLocation",
-                         @[@"YTKACE Library", @"Photos", @"Ask", @"Share Sheet"],
+                         @[@"FlexTube Library", @"Photos", @"Ask", @"Share Sheet"],
                          @[@0, @1, @2, @3], 0, @"", @""),
             YTKACEPicker(@"Save Audio To",
                          @"YTKACE.Preference.Downloads.AudioSaveLocation",
-                         @[@"YTKACE Library", @"Photos", @"Ask", @"Share Sheet"],
+                         @[@"FlexTube Library", @"Photos", @"Ask", @"Share Sheet"],
                          @[@0, @1, @2, @3], 0, @"", @""),
             YTKACEPickerDetail(@"Video Quality",
                 @"Skip the quality list and use the best at or below this.",
@@ -3006,7 +3058,7 @@ NSArray<NSDictionary *> *YTKACEAllPageDefinitions(void) {
 
 UIViewController *YTKACEMakeCreditsController(void) {
     UILabel *label = [UILabel new];
-    label.text = YTKACELocalized(@"YTKACE\nClean-room implementation\nMIT licensed code\nBuilt by Epic");
+    label.text = YTKACELocalized(@"FlexTube\nClean-room implementation\nMIT licensed code\nBuilt by sevaleva-flex");
     label.numberOfLines = 0;
     label.textAlignment = NSTextAlignmentCenter;
     label.textColor = UIColor.secondaryLabelColor;

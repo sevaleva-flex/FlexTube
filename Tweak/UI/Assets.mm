@@ -14,27 +14,36 @@ static NSString *YTKACELoadedImagePath(void) {
 static NSArray<NSString *> *YTKACECandidateBundlePaths(void) {
     NSMutableArray<NSString *> *candidates = [NSMutableArray array];
     NSString *loaded = YTKACELoadedImagePath();
+    NSArray<NSString *> *bundleNames = @[@"FlexTube.bundle", @"YTKACE.bundle"];
     if (loaded.length != 0) {
         for (NSString *marker in @[@"/Library/MobileSubstrate/DynamicLibraries/", @"/usr/lib/TweakInject/"]) {
             NSRange range = [loaded rangeOfString:marker];
             if (range.location == NSNotFound) continue;
             NSString *root = [loaded substringToIndex:range.location];
-            [candidates addObject:[root stringByAppendingPathComponent:
-                @"Library/Application Support/YTKACE.bundle"]];
+            for (NSString *name in bundleNames) {
+                [candidates addObject:[root stringByAppendingPathComponent:
+                    [@"Library/Application Support" stringByAppendingPathComponent:name]]];
+            }
         }
         NSString *directory = loaded.stringByDeletingLastPathComponent;
         for (NSUInteger level = 0; level < 2 && directory.length > 1; level++) {
-            [candidates addObject:
-                [directory stringByAppendingPathComponent:@"YTKACE.bundle"]];
+            for (NSString *name in bundleNames) {
+                [candidates addObject:
+                    [directory stringByAppendingPathComponent:name]];
+            }
             directory = directory.stringByDeletingLastPathComponent;
         }
     }
-    NSString *packaged = [NSBundle.mainBundle pathForResource:@"YTKACE"
-                                                       ofType:@"bundle"];
-    if (packaged.length != 0) [candidates addObject:packaged];
-    [candidates addObject:@"/var/jb/Library/Application Support/YTKACE.bundle"];
-    [candidates addObject:@"/Library/Application Support/YTKACE.bundle"];
-    [candidates addObject:@"/var/jb/Library/MobileSubstrate/DynamicLibraries/YTKACE.bundle"];
+    for (NSString *resource in @[@"FlexTube", @"YTKACE"]) {
+        NSString *packaged = [NSBundle.mainBundle pathForResource:resource
+                                                           ofType:@"bundle"];
+        if (packaged.length != 0) [candidates addObject:packaged];
+    }
+    for (NSString *name in bundleNames) {
+        [candidates addObject:[@"/var/jb/Library/Application Support" stringByAppendingPathComponent:name]];
+        [candidates addObject:[@"/Library/Application Support" stringByAppendingPathComponent:name]];
+        [candidates addObject:[@"/var/jb/Library/MobileSubstrate/DynamicLibraries" stringByAppendingPathComponent:name]];
+    }
     return candidates;
 }
 
@@ -117,5 +126,5 @@ UIImage *YTKACEDownloadTabImage(BOOL selected) {
 }
 
 UIColor *YTKACEAccentColor(void) {
-    return [UIColor colorWithRed:0.749 green:0.0 blue:0.075 alpha:1.0];
+    return UIColor.systemRedColor;
 }
