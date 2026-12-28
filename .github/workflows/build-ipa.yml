@@ -1,83 +1,32 @@
 name: IPA
 
 on:
-  workflow_dispatch:
-    inputs:
-      ipa_url:
-        description: YouTube IPA URL (21.51.1, iOS 17+)
-        required: true
-        default: "https://www.dropbox.com/scl/fi/8l336k7kd33agdblg9nzf/com.google.ios.youtube-21.51.1-eeveedecrypter.ipa?rlkey=283x31j2ti6uf3c9th9l3u018&st=a6omdb67&dl=1"
-        type: string
-
+  push:
+    branches: [release/flextube-1.3.2-ipa]
+    paths: [.github/workflows/build-ipa.yml]
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  build:
-    uses: ./.github/workflows/build-deb.yml
-
-  package:
-    needs: [build]
-    runs-on: macos-latest
+  publish-existing:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
     steps:
-      - uses: actions/checkout@v6
-
       - uses: actions/download-artifact@v8
         with:
-          name: FlexTube-deb-rootless
-          path: packages
-
-      - uses: levibostian/action-hide-sensitive-inputs@v1
-
-      - name: Setup
-        run: brew install ldid dpkg
-
-      - name: YouTube
-        env:
-          IPA_URL: ${{ inputs.ipa_url }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [[ "$IPA_URL" == "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/"* ]]; then
-            curl --fail --location \
-              --header "Accept: application/octet-stream" \
-              --header "Authorization: Bearer $GH_TOKEN" \
-              "$IPA_URL" --output YouTube.ipa
-          else
-            curl --fail --location "$IPA_URL" --output YouTube.ipa
-          fi
-          file_type=$(file --mime-type -b YouTube.ipa)
-          if [[ "$file_type" != "application/x-ios-app" && "$file_type" != "application/zip" ]]; then
-            exit 1
-          fi
-
-      - name: Inject
-        id: inject
-        run: |
-          mkdir deb-root
-          dpkg-deb -x packages/*.deb deb-root
-          export LDID="$(brew --prefix)/bin/ldid"
-          tweak_version="$(awk '/^Version:/ {print $2}' control)"
-          youtube_version="$(python3 - <<'PY'
-          import plistlib
-          import zipfile
-
-          with zipfile.ZipFile('YouTube.ipa') as archive:
-              info = next(name for name in archive.namelist()
-                          if name.startswith('Payload/') and name.endswith('.app/Info.plist'))
-              print(plistlib.loads(archive.read(info))['CFBundleShortVersionString'])
-          PY
-          )"
-          output="FlexTube_${tweak_version}_YouTube_${youtube_version}.ipa"
-          # Open in FlexTube Safari extension, off until turned on in Settings.
-          bash Scripts/build-safari-extension.sh safari-extension iphoneos
-          SAFARI_EXTENSION_APPEX=safari-extension/OpenInFlexTube.appex \
-            bash Scripts/sideload-repack.sh YouTube.ipa deb-root/var/jb/Library/MobileSubstrate/DynamicLibraries/FlexTube.dylib "$output"
-          bash Tools/verify-artifacts.sh deb-root/var/jb/Library/MobileSubstrate/DynamicLibraries/FlexTube.dylib "$output"
-          unzip -l "$output" | grep -q 'PlugIns/OpenInFlexTube.appex/OpenInFlexTube$'
-          echo "ipa=$output" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/upload-artifact@v7
-        with:
+          github-token: ${{ github.token }}
+          run-id: 52291948175
           name: FlexTube-IPA
-          path: ${{ steps.inject.outputs.ipa }}
-          if-no-files-found: error
+      - name: Verify and publish the original IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          file=FlexTube_1.3.2_YouTube_21.51.1.ipa
+          unzip -tq "$file"
+          sha256sum "$file"
+          echo "e2ed72df9eb1c6fd2dc946a647df97322548c951717e6cf2068a95988860d410  $file" | sha256sum -c -
+          gh release create v1.3.2-flextube.1 "$file" --target "$GITHUB_SHA" --title 'FlexTube v1.3.2' --notes 'YouTube 21.51.1 for iOS 17+. Original IPA from [build 52291948175](https://github.com/sevaleva-flex/FlexTube/actions/runs/52291948175).'
+
